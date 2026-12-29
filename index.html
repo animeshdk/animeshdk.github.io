@@ -1,648 +1,128 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Animesh D. Kulkarni // Mechanical & CAE Systems Engineer</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                        display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- Fonts & Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Three.js, GSAP & ScrollTrigger -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-
-    <style>
-        :root{--paper:#f4f0eb;--paper2:#ece7df;--ink:#1c1917;--muted:#6b665f;--line:#d8d1c8;--orange:#ea580c;--blue:#087ea4}
-        *{box-sizing:border-box}
-        html{background:var(--paper)}
-        body{margin:0;background:var(--paper);color:var(--ink);overflow-x:hidden}
-        .paper-grid{background-image:radial-gradient(circle,#ddd7cf 1px,transparent 1px);background-size:32px 32px}
-        .paper-noise:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E")}
-        .hairline{border-color:rgba(120,113,108,.28)}
-        #canvas-container{position:fixed;inset:0;z-index:5;pointer-events:none}
-        .hero-vignette{background:radial-gradient(circle at 70% 45%,rgba(255,255,255,.45),transparent 34%),linear-gradient(90deg,rgba(244,240,235,.96) 0%,rgba(244,240,235,.72) 46%,rgba(244,240,235,.12) 75%,rgba(244,240,235,0) 100%)}
-        .glass{background:rgba(255,255,255,.56);backdrop-filter:blur(12px);border:1px solid rgba(120,113,108,.22)}
-        .project-card{position:relative;overflow:hidden;background:rgba(255,255,255,.72);border:1px solid var(--line);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s,border-color .45s}
-        .project-card:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 35%,rgba(234,88,12,.06),transparent 65%);transform:translateX(-100%);transition:transform .8s}
-        .project-card:hover{transform:translateY(-7px);box-shadow:0 24px 55px rgba(28,25,23,.11);border-color:#b9afa4}
-        .project-card:hover:after{transform:translateX(100%)}
-        .project-art{background:#090b0d;border:1px solid #25282b;position:relative;overflow:hidden}
-        .project-art:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:24px 24px}
-        .project-number{font-size:clamp(5rem,11vw,10rem);line-height:.8;letter-spacing:-.09em;color:rgba(28,25,23,.045);position:absolute;right:-.04em;top:-.12em;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;pointer-events:none}
-        .metric{border-left:2px solid var(--orange);padding-left:12px}
-        .navlink{position:relative}
-        .navlink:after{content:"";position:absolute;left:0;right:100%;bottom:-6px;height:1px;background:var(--orange);transition:right .25s}
-        .navlink:hover:after{right:0}
-        .cursor-dot{position:fixed;width:9px;height:9px;border-radius:50%;background:var(--orange);z-index:100;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:multiply}
-        .cursor-ring{position:fixed;width:34px;height:34px;border:1px solid rgba(234,88,12,.55);border-radius:50%;z-index:99;pointer-events:none;transform:translate(-50%,-50%);transition:width .2s,height .2s}
-        .reveal{opacity:0;transform:translateY(28px)}
-        .hero-title{font-size:clamp(4.5rem,10vw,9.5rem);line-height:.82;letter-spacing:-.075em}
-        .outline-word{color:transparent;-webkit-text-stroke:1.5px #1c1917}
-        .section-title{font-size:clamp(2.5rem,5vw,5rem);line-height:.95;letter-spacing:-.055em}
-        @media(max-width:768px){.cursor-dot,.cursor-ring{display:none}.hero-vignette{background:linear-gradient(180deg,rgba(244,240,235,.94) 0%,rgba(244,240,235,.72) 55%,rgba(244,240,235,.3) 100%)}#canvas-container{opacity:.75}.hero-title{font-size:clamp(4rem,18vw,7rem)}}
-
-        /* --- Exact Traced Signature Monogram matching the exact reference image provided --- */
-        .ak-brand {
-            display: flex;
-            align-items: center;
-            width: 130px;
-            height: 52px;
-            color: #1c1917;
-            text-decoration: none;
-            transform-origin: left center;
-            transition: transform .45s cubic-bezier(.2,.8,.2,1);
-        }
-        .ak-monogram {
-            display: block;
-            width: 125px;
-            height: 55px;
-            overflow: visible;
-        }
-        .ak-stroke {
-            fill: none;
-            stroke: currentColor;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            vector-effect: non-scaling-stroke;
-        }
-        .ak-brand:hover {
-            transform: scale(1.05);
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <meta name="description" content="Animesh D. Kulkarni’s engineering portfolio in structural dynamics, simulation, and CAE.">
+  <title>Animesh D. Kulkarni | Structural Dynamics &amp; CAE</title>
+  <link rel="icon" href="./assets/ak.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/site.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","gsap":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js","gsap/ScrollTrigger":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"}}
+  </script>
+  <script type="module" src="./js/main.js"></script>
 </head>
-<body class="font-sans antialiased paper-grid paper-noise selection:bg-orange-600 selection:text-white">
-
-    <!-- 3D Drone Canvas Container -->
-    <div id="canvas-container"></div>
-
-    <div class="cursor-dot" id="cursorDot"></div>
-    <div class="cursor-ring" id="cursorRing"></div>
-
-    <!-- Top Status Banner -->
-    <div class="fixed top-0 inset-x-0 z-50 bg-stone-950 text-stone-300 px-5 py-2 font-mono text-[10px] tracking-[.12em] uppercase">
-        <div class="max-w-7xl mx-auto flex justify-between gap-4">
-            <span><b class="text-emerald-400">● AVAILABLE JAN 2027</b><span class="hidden sm:inline"> &nbsp; / &nbsp; U.S. WORK AUTH: 3-YEAR STEM OPT</span></span>
-            <span class="hidden sm:block">VIRGINIA TECH // M.S. AEROSPACE</span>
+<body>
+  <a class="skip" href="#hero-heading">Skip to content</a>
+  <div class="intro" id="intro" aria-hidden="true" hidden>
+    <strong class="intro-mark">AK</strong>
+    <span class="intro-name">Animesh D. Kulkarni</span>
+  </div>
+  <header class="header frame">
+    <a class="brand" href="./" aria-label="Animesh D. Kulkarni, home"><span>AK</span><span>Animesh D. Kulkarni</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#exploded-view">Systems</a>
+      <a href="#skills">Skills</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="sequence" id="sequence">
+      <div class="stage" id="stage" aria-hidden="true" hidden>
+        <canvas id="drone-canvas"></canvas>
+        <svg class="leader" id="leader" preserveAspectRatio="none"><path></path><circle r="4"></circle></svg>
+      </div>
+      <section class="hero frame" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="eyebrow">Structural dynamics &amp; CAE</p>
+          <h1 id="hero-heading" tabindex="-1">Hi, I’m<br>Animesh<span>.</span></h1>
+          <p class="hero-description">Aerospace structural dynamics and CAE engineer. M.S. in Aerospace Engineering at Virginia Tech · 3.77 GPA.</p>
+          <div class="actions"><a class="button" href="#about">Explore systems <span aria-hidden="true">↓</span></a><a class="secondary" href="./assets/Resume_Animesh_Kulkarni.pdf" download>Download résumé</a></div>
         </div>
+        <div class="hero-fallback" aria-hidden="true">
+          <svg viewBox="0 0 640 450"><use href="./assets/drone-outline.svg#drone"/></svg>
+        </div>
+      </section>
+      <section class="about frame" id="about" aria-labelledby="about-title">
+        <div class="about-copy">
+          <p class="eyebrow">01 // About me</p>
+          <h2 id="about-title">I study how structures respond to dynamic loads.</h2>
+          <p>I specialize in structural dynamics, finite element analysis, and computational mechanics. My work includes automated transient Lamb-wave simulation at Virginia Tech and multirotor design work focused on mass and resonance at SIRIUS Cleantech.</p>
+          <ul class="stats" aria-label="Engineering highlights"><li>Virginia Tech · 3.77 GPA</li><li>Structural dynamics &amp; CAE</li><li>Abaqus · ANSYS · Python · MATLAB</li></ul>
+        </div>
+      </section>
+      <section id="exploded-view" class="systems" aria-labelledby="systems-title">
+        <header class="systems-heading frame">
+          <p class="eyebrow">02 // Selected engineering work</p>
+          <h2 id="systems-title">Explore the systems</h2>
+          <p>Each highlighted drone component leads to a case study.</p>
+        </header>
+        <div class="system-steps">
+          <article class="system-step frame" data-system="chassis">
+            <div class="system-card">
+              <p class="eyebrow">Frame &amp; chassis</p><h3>Multirotor topology optimization</h3>
+              <p>Reduced chassis and landing gear design mass with topology optimization and a material substitution.</p>
+              <p class="metric">32% <small>design mass reduction</small></p>
+              <a class="card-link" href="./projects/chassis-topology.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+          <article class="system-step frame" data-system="vibration">
+            <div class="system-card">
+              <p class="eyebrow">Arm &amp; BLDC motor assembly</p><h3>Vibration and resonance analysis</h3>
+              <p>Checked structural response under peak torque and compared natural frequencies with motor harmonics.</p>
+              <p class="metric">&gt; 1.5 <small>factor of safety</small></p>
+              <a class="card-link" href="./projects/vibration-analysis.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+          <article class="system-step frame" data-system="rotor">
+            <div class="system-card">
+              <p class="eyebrow">Propellers &amp; high-speed rotor</p><h3>Dynamic rotor stress</h3>
+              <p>Evaluated geometry and material choices for a rotor under severe rotational loading.</p>
+              <p class="metric">ICCET 2023 <small>conference publication</small></p>
+              <a class="card-link" href="./projects/rotor-stress.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+          <article class="system-step frame" data-system="composite">
+            <div class="system-card">
+              <p class="eyebrow">Battery &amp; core module</p><h3>Composite FEM and PZT actuation</h3>
+              <p>Built a MATLAB finite element solver for laminated plates with piezoelectric actuation.</p>
+              <p class="metric">&lt; 2.4% <small>error across primary flexural modes</small></p>
+              <a class="card-link" href="./projects/composite-fem.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+          <article class="system-step frame" data-system="wave">
+            <div class="system-card">
+              <p class="eyebrow">Landing gear &amp; structural beams</p><h3>Guided-wave structural dynamics</h3>
+              <p>Automated Abaqus/Explicit simulations to quantify Lamb-wave energy at aluminum-beam thickness transitions.</p>
+              <p class="metric">9 alignments <small>and 11 thickness ratios studied</small></p>
+              <a class="card-link" href="./projects/guided-wave.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        </div>
+      </section>
+      <div class="reassemble" id="reassemble" aria-hidden="true"></div>
     </div>
-
-    <!-- Header Navbar -->
-    <header class="fixed top-[31px] inset-x-0 z-40">
-        <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4">
-            <div class="glass rounded-full px-5 py-3 flex items-center justify-between shadow-sm">
-                
-<!-- Exact Handwritten Signature Monogram (AK) from the image you shared -->
-<a href="#top" class="ak-brand" aria-label="Animesh Kulkarni Home">
-    <svg class="ak-monogram" viewBox="0 0 300 150">
-        <!-- Angled crossbar from bottom left to mid right -->
-        <path class="ak-stroke" stroke-width="4" d="M20 140 Q 150 125 280 115"></path>
-        
-        <!-- 'A' upstroke -->
-        <path class="ak-stroke" stroke-width="4" d="M100 150 Q 170 90 220 55"></path>
-        <!-- 'A' downstroke (slightly thicker) -->
-        <path class="ak-stroke" stroke-width="6" d="M220 55 Q 210 100 200 140"></path>
-        
-        <!-- 'k' tall ascender -->
-        <path class="ak-stroke" stroke-width="5.5" d="M250 30 Q 235 80 215 145"></path>
-        <!-- 'k' sharp arm and kick-out leg -->
-        <path class="ak-stroke" stroke-width="4.5" d="M225 110 Q 245 95 260 90 Q 240 115 230 145 Q 245 130 270 115"></path>
-    </svg>
-</a>
-                <nav class="hidden md:flex items-center gap-7 font-mono text-[10px] uppercase tracking-[.16em]">
-                    <a class="navlink" href="#about">About</a>
-                    <a class="navlink" href="#projects">Work</a>
-                    <a class="navlink" href="#experience">Experience</a>
-                    <a class="navlink" href="#skills">Capabilities</a>
-                </nav>
-                <a href="#contact" class="rounded-full bg-stone-900 text-white px-4 py-2 font-mono text-[10px] uppercase tracking-widest hover:bg-orange-600 transition">Let's talk ↗</a>
-            </div>
-        </div>
-    </header>
-
-    <main id="top" class="relative z-10">
-        <!-- Hero Section -->
-        <section class="min-h-screen relative overflow-hidden flex items-center">
-            <div class="absolute inset-0 hero-vignette pointer-events-none"></div>
-            <div class="max-w-7xl mx-auto w-full px-5 sm:px-8 pt-32 pb-16 relative">
-                <div class="max-w-5xl reveal">
-                    <div class="flex items-center gap-3 mb-7 font-mono text-[10px] tracking-[.18em] uppercase">
-                        <span class="w-2 h-2 rounded-full bg-orange-600"></span> Mechanical Design · CAE · Structural Dynamics
-                    </div>
-                    <h1 class="hero-title font-display font-extrabold uppercase">
-                        I design it.<br>
-                        <span class="text-orange-600">I simulate it.</span><br>
-                        <span class="outline-word">I break it.</span>
-                    </h1>
-                    <div class="mt-9 max-w-xl">
-                        <p class="text-base sm:text-lg text-stone-700 leading-relaxed">
-                            I'm Animesh Kulkarni — a mechanical and aerospace engineer who likes turning engineering questions into models, simulations, and measurable results.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 max-w-3xl gap-y-6 gap-x-8 reveal">
-                    <div class="metric"><span class="block font-mono text-[9px] text-stone-500 uppercase tracking-widest">Degree</span><b class="font-display text-sm">M.S. Aerospace</b></div>
-                    <div class="metric"><span class="block font-mono text-[9px] text-stone-500 uppercase tracking-widest">Focus</span><b class="font-display text-sm">CAE / Dynamics</b></div>
-                    <div class="metric"><span class="block font-mono text-[9px] text-stone-500 uppercase tracking-widest">Solver</span><b class="font-display text-sm">Abaqus / ANSYS</b></div>
-                    <div class="metric"><span class="block font-mono text-[9px] text-stone-500 uppercase tracking-widest">Code</span><b class="font-display text-sm">Python / MATLAB</b></div>
-                </div>
-
-                <div class="mt-14 flex flex-wrap gap-3 reveal">
-                    <a href="#projects" class="px-6 py-3.5 rounded-full bg-stone-900 text-white font-mono text-[10px] uppercase tracking-widest hover:bg-orange-600 transition">Explore the work ↓</a>
-                    <a href="assets/resume-track-a.pdf" download class="px-6 py-3.5 rounded-full border border-stone-400 bg-white/30 font-mono text-[10px] uppercase tracking-widest hover:bg-white transition">Download CAE resume</a>
-                </div>
-            </div>
-        </section>
-
-        <!-- About Section -->
-        <section id="about" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 border-t hairline">
-            <div class="grid lg:grid-cols-12 gap-10 items-start">
-                <div class="lg:col-span-4 reveal">
-                    <span class="font-mono text-[10px] text-orange-600 tracking-[.18em] uppercase">01 / The approach</span>
-                    <h2 class="section-title font-display font-extrabold mt-3">Engineering is a loop.</h2>
-                </div>
-                <div class="lg:col-span-8 reveal">
-                    <p class="text-2xl sm:text-3xl font-display font-medium leading-tight max-w-3xl">Concept → model → simulate → question the result → redesign.</p>
-                    <p class="mt-7 max-w-2xl text-stone-600 leading-relaxed">I work across mechanical design and simulation, with an emphasis on structural behavior, dynamics, FEA, manufacturing-aware design, and computational workflows.</p>
-                    <div class="mt-12 grid sm:grid-cols-4 gap-8 border-t hairline pt-8">
-                        <div><b class="font-display text-4xl">3.77</b><span class="block font-mono text-[9px] text-stone-500 uppercase mt-2">VT graduate GPA</span></div>
-                        <div><b class="font-display text-4xl text-orange-600">−32.4%</b><span class="block font-mono text-[9px] text-stone-500 uppercase mt-2">reported mass reduction</span></div>
-                        <div><b class="font-display text-4xl">&lt;2.4%</b><span class="block font-mono text-[9px] text-stone-500 uppercase mt-2">solver residual</span></div>
-                        <div><b class="font-display text-4xl">130</b><span class="block font-mono text-[9px] text-stone-500 uppercase mt-2">Nm drivetrain torque</span></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Projects Section -->
-        <section id="projects" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 border-t hairline">
-            <div class="flex items-end justify-between gap-8 mb-14 reveal">
-                <div>
-                    <span class="font-mono text-[10px] text-orange-600 tracking-[.18em] uppercase">02 / Selected work</span>
-                    <h2 class="section-title font-display font-extrabold mt-3">Questions I wanted<br>to answer.</h2>
-                </div>
-                <span class="hidden md:block font-mono text-[9px] text-stone-500 uppercase max-w-xs text-right">Not software lists.<br>Engineering problems.</span>
-            </div>
-
-            <div class="grid lg:grid-cols-2 gap-7">
-                <article class="project-card rounded-[28px] p-5 sm:p-7 reveal">
-                    <span class="project-number">01</span>
-                    <div class="project-art rounded-2xl h-64 sm:h-72 mb-7">
-                        <svg viewBox="0 0 700 320" class="w-full h-full relative z-10" fill="none">
-                            <g stroke="#31404c" opacity=".7"><path d="M0 160H700M350 0V320"/><circle cx="350" cy="160" r="115" stroke-dasharray="5 8"/></g>
-                            <g stroke="#f97316" stroke-width="3"><path d="M170 220L260 95L440 95L530 220L430 250L270 250Z"/><path d="M260 95L270 250M440 95L430 250"/></g>
-                            <g stroke="#63c6dc" stroke-width="2"><circle cx="170" cy="220" r="12"/><circle cx="530" cy="220" r="12"/><circle cx="260" cy="95" r="8"/><circle cx="440" cy="95" r="8"/></g>
-                            <text x="24" y="30" fill="#9ca3af" font-family="JetBrains Mono" font-size="12">LOAD PATH / TORQUE / FIT</text>
-                            <text x="24" y="295" fill="#f97316" font-family="JetBrains Mono" font-size="12">130 Nm</text>
-                        </svg>
-                        <div class="absolute top-4 left-4 z-20 font-mono text-[9px] text-stone-400 tracking-widest">MECH-130NM // DFM</div>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="font-mono text-[9px] text-orange-600 tracking-widest uppercase">Design / Manufacturing</span>
-                        <span class="font-mono text-[9px] text-stone-400">01</span>
-                    </div>
-                    <h3 class="font-display text-3xl font-extrabold mt-2">Can a high-torque coupling be made simpler?</h3>
-                    <p class="text-stone-600 mt-4 leading-relaxed">130 Nm motor-to-gearbox coupling work in SolidWorks, including ASME Y14.5 controls, ISO fits, prototyping, topology optimization, and DFM-driven cost reduction.</p>
-                    <button onclick="openModal('modal-coupling')" class="mt-7 w-full py-3.5 rounded-xl border border-stone-300 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-stone-900 hover:text-white transition">Open engineering breakdown →</button>
-                </article>
-
-                <article class="project-card rounded-[28px] p-5 sm:p-7 reveal">
-                    <span class="project-number">02</span>
-                    <div class="project-art rounded-2xl h-64 sm:h-72 mb-7">
-                        <svg viewBox="0 0 700 320" class="w-full h-full relative z-10" fill="none">
-                            <g stroke="#263746" opacity=".8"><path d="M70 245H630M70 75H630M140 40V275M280 40V275M420 40V275M560 40V275"/></g>
-                            <path d="M75 215C150 70 210 80 280 195S410 245 490 105S580 75 625 190" stroke="#43d3ef" stroke-width="3"/>
-                            <path d="M75 230C150 100 215 105 280 205S410 260 490 125S575 95 625 205" stroke="#f59e0b" stroke-width="1.5" opacity=".7"/>
-                            <circle cx="280" cy="195" r="7" fill="#f97316"/><circle cx="490" cy="105" r="7" fill="#f97316"/>
-                            <text x="26" y="30" fill="#9ca3af" font-family="JetBrains Mono" font-size="12">M u¨ + K u = F(t)</text>
-                            <text x="26" y="295" fill="#43d3ef" font-family="JetBrains Mono" font-size="12">16-DOF / BFS / CLPT</text>
-                        </svg>
-                        <div class="absolute top-4 left-4 z-20 font-mono text-[9px] text-stone-400 tracking-widest">CAE-16DOF // MATLAB</div>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="font-mono text-[9px] text-sky-700 tracking-widest uppercase">First-principles FEA</span>
-                        <span class="font-mono text-[9px] text-stone-400">02</span>
-                    </div>
-                    <h3 class="font-display text-3xl font-extrabold mt-2">Can I reproduce structural dynamics without treating FEA as a black box?</h3>
-                    <p class="text-stone-600 mt-4 leading-relaxed">A MATLAB 16-DOF Bogner-Fox-Schmit plate solver using Classical Laminated Plate Theory, with reported benchmark residual below 2.4%.</p>
-                    <button onclick="openModal('modal-solver')" class="mt-7 w-full py-3.5 rounded-xl border border-stone-300 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-stone-900 hover:text-white transition">Open engineering breakdown →</button>
-                </article>
-            </div>
-        </section>
-
-        <!-- Experience Section -->
-        <section id="experience" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 border-t hairline">
-            <div class="grid lg:grid-cols-12 gap-10">
-                <div class="lg:col-span-4 reveal">
-                    <span class="font-mono text-[10px] text-orange-600 tracking-[.18em] uppercase">04 / Experience</span>
-                    <h2 class="section-title font-display font-extrabold mt-3">Where I've<br>worked.</h2>
-                </div>
-                <div class="lg:col-span-8 space-y-3">
-                    <div class="glass rounded-2xl p-6 reveal">
-                        <div class="flex flex-col sm:flex-row sm:justify-between gap-4">
-                            <div>
-                                <span class="font-mono text-[9px] text-orange-600 tracking-widest uppercase">Virginia Tech · Engineering Education</span>
-                                <h3 class="font-display font-bold text-xl mt-1">Graduate Teaching Assistant — CAD & ASME Y14.5 GD&T</h3>
-                                <p class="text-sm text-stone-600 mt-2 leading-relaxed">Instruct undergraduates in SolidWorks 3D modeling, datum reference frames, production drawings, and tolerance stacks.</p>
-                            </div>
-                            <span class="font-mono text-[9px] text-stone-500 whitespace-nowrap">DEC 2024 — PRESENT</span>
-                        </div>
-                    </div>
-                    <div class="glass rounded-2xl p-6 reveal">
-                        <div class="flex flex-col sm:flex-row sm:justify-between gap-4">
-                            <div>
-                                <span class="font-mono text-[9px] text-sky-700 tracking-widest uppercase">Virginia Tech · Aerospace Engineering</span>
-                                <h3 class="font-display font-bold text-xl mt-1">Graduate Research Assistant — Structural Dynamics & Wave FEA</h3>
-                                <p class="text-sm text-stone-600 mt-2 leading-relaxed">Transient dynamic models in Abaqus/Explicit for guided-wave propagation and automated Python data extraction on HPC clusters.</p>
-                            </div>
-                            <span class="font-mono text-[9px] text-stone-500 whitespace-nowrap">SEP 2024 — PRESENT</span>
-                        </div>
-                    </div>
-                    <div class="glass rounded-2xl p-6 reveal">
-                        <div class="flex flex-col sm:flex-row sm:justify-between gap-4">
-                            <div>
-                                <span class="font-mono text-[9px] text-stone-500 tracking-widest uppercase">SIRIUS Cleantech Pvt. Ltd.</span>
-                                <h3 class="font-display font-bold text-xl mt-1">Mechanical Design / CAE Intern</h3>
-                                <p class="text-sm text-stone-600 mt-2 leading-relaxed">Designed 130 Nm motor-to-gearbox coupling assemblies, executed topology optimization, and reduced manufacturing cost through DFM.</p>
-                            </div>
-                            <span class="font-mono text-[9px] text-stone-500 whitespace-nowrap">MAR 2023 — AUG 2023</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Capabilities Section -->
-        <section id="skills" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 border-t hairline">
-            <div class="flex items-end justify-between mb-12 reveal">
-                <div>
-                    <span class="font-mono text-[10px] text-orange-600 tracking-[.18em] uppercase">05 / Capabilities</span>
-                    <h2 class="section-title font-display font-extrabold mt-3">The toolkit.</h2>
-                </div>
-            </div>
-            <div class="grid md:grid-cols-3 gap-5">
-                <div class="glass rounded-2xl p-7 reveal">
-                    <span class="font-mono text-[9px] text-orange-600">01 / BUILD</span>
-                    <h3 class="font-display text-2xl font-bold mt-4">CAD + DFM</h3>
-                    <ul class="mt-5 space-y-2 text-sm text-stone-600">
-                        <li>SolidWorks · Creo · Fusion 360</li>
-                        <li>ASME Y14.5 · datum reference frames</li>
-                        <li>Tolerance stack-ups</li>
-                        <li>CNC · sheet metal · rapid prototyping</li>
-                    </ul>
-                </div>
-                <div class="glass rounded-2xl p-7 reveal">
-                    <span class="font-mono text-[9px] text-sky-700">02 / SIMULATE</span>
-                    <h3 class="font-display text-2xl font-bold mt-4">CAE + Dynamics</h3>
-                    <ul class="mt-5 space-y-2 text-sm text-stone-600">
-                        <li>Abaqus Explicit / Standard</li>
-                        <li>ANSYS Mechanical</li>
-                        <li>CLPT · modal · harmonic response</li>
-                        <li>Dynamic resonance and time-step work</li>
-                    </ul>
-                </div>
-                <div class="glass rounded-2xl p-7 reveal">
-                    <span class="font-mono text-[9px] text-emerald-700">03 / AUTOMATE</span>
-                    <h3 class="font-display text-2xl font-bold mt-4">Python + MATLAB</h3>
-                    <ul class="mt-5 space-y-2 text-sm text-stone-600">
-                        <li>Abaqus API · NumPy · SciPy</li>
-                        <li>Headless .inp / .odb extraction</li>
-                        <li>Matrix and eigen solvers</li>
-                        <li>FFT · dispersion · HPC batch sweeps</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- Education Section -->
-        <section id="education" class="max-w-7xl mx-auto px-5 sm:px-8 py-28 border-t hairline">
-            <div class="grid lg:grid-cols-12 gap-10">
-                <div class="lg:col-span-4 reveal">
-                    <span class="font-mono text-[10px] text-orange-600 tracking-[.18em] uppercase">06 / Education</span>
-                    <h2 class="section-title font-display font-extrabold mt-3">Learning the<br>physics.</h2>
-                </div>
-                <div class="lg:col-span-8 grid md:grid-cols-2 gap-5">
-                    <div class="glass rounded-2xl p-7 reveal">
-                        <span class="font-mono text-[9px] text-sky-700 tracking-widest">M.S. AEROSPACE ENGINEERING</span>
-                        <h3 class="font-display font-bold text-xl mt-3">Virginia Tech</h3>
-                        <p class="text-sm text-stone-600 mt-3 leading-relaxed">Advanced Structural Dynamics, Finite Element Analysis, Continuum Mechanics, Composite Aerostructures, Wave Propagation.</p>
-                        <span class="block mt-6 font-mono text-[9px] text-emerald-700">EXPECTED DECEMBER 2026 · GPA 3.77 / 4.00</span>
-                    </div>
-                    <div class="glass rounded-2xl p-7 reveal">
-                        <span class="font-mono text-[9px] text-amber-800 tracking-widest">B.TECH MECHANICAL ENGINEERING</span>
-                        <h3 class="font-display font-bold text-xl mt-3">Savitribai Phule Pune University</h3>
-                        <p class="text-sm text-stone-600 mt-3 leading-relaxed">Mechanical Design, Manufacturing Processes, CAD/CAM/CAE, Dynamics of Machinery, Metrology & Quality Control.</p>
-                        <span class="block mt-6 font-mono text-[9px] text-stone-500">GRADUATED JUNE 2024</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Contact Section -->
-        <section id="contact" class="bg-stone-950 text-white py-28 px-5 sm:px-8">
-            <div class="max-w-7xl mx-auto">
-                <div class="grid lg:grid-cols-12 gap-12 items-end">
-                    <div class="lg:col-span-8 reveal">
-                        <span class="font-mono text-[10px] text-orange-500 tracking-[.18em] uppercase">07 / Contact</span>
-                        <h2 class="font-display font-extrabold text-[clamp(3.5rem,8vw,8rem)] leading-[.82] tracking-[-.06em] uppercase mt-4">Let's build<br><span class="text-orange-500">something real.</span></h2>
-                    </div>
-                    <div class="lg:col-span-4 reveal">
-                        <p class="text-stone-400 text-sm leading-relaxed">Available for full-time Mechanical Design, CAE Simulation, and Structural Dynamics opportunities starting January 2027.</p>
-                        <div class="flex flex-wrap gap-3 mt-7">
-                            <a href="mailto:animeshdk@vt.edu" class="px-5 py-3 rounded-full bg-orange-600 hover:bg-orange-500 transition font-mono text-[10px] tracking-widest uppercase">Email ↗</a>
-                            <a href="https://www.linkedin.com/in/animeshkulkarni" target="_blank" class="px-5 py-3 rounded-full border border-white/20 hover:bg-white/10 transition font-mono text-[10px] tracking-widest uppercase">LinkedIn ↗</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <footer class="bg-black text-stone-500 px-5 sm:px-8 py-6 font-mono text-[9px] uppercase tracking-widest">
-            <div class="max-w-7xl mx-auto flex justify-between gap-4">
-                <span>ANIMESH D. KULKARNI</span>
-                <a href="#top" class="hover:text-orange-500">BACK TO TOP ↑</a>
-            </div>
-        </footer>
-    </main>
-
-    <!-- Modals -->
-    <div id="modal-coupling" class="fixed inset-0 z-[80] bg-black/60 backdrop-blur-md hidden items-center justify-center p-5">
-        <div class="bg-[#f4f0eb] max-w-2xl w-full rounded-[28px] border border-stone-300 p-7 sm:p-9 shadow-2xl">
-            <div class="flex justify-between items-center border-b hairline pb-4">
-                <span class="font-mono text-[9px] text-orange-600 tracking-widest">ENGINEERING BREAKDOWN / 01</span>
-                <button onclick="closeModal('modal-coupling')" class="text-2xl">×</button>
-            </div>
-            <h3 class="font-display font-extrabold text-3xl mt-6">130 Nm High-Torque Drivetrain Coupling</h3>
-            <p class="text-stone-600 leading-relaxed mt-4">Designed motor-to-gearbox coupling assemblies in SolidWorks for high-RPM dynamic loads. Applied datum reference frames and ISO transitional fits, performed SLA/FDM fit checks, used topology optimization, and reduced manufacturing cost through DFM.</p>
-            <div class="grid grid-cols-3 gap-4 mt-7">
-                <div class="metric"><b class="font-display text-2xl">130</b><span class="block font-mono text-[8px] mt-1 text-stone-500">Nm torque</span></div>
-                <div class="metric"><b class="font-display text-2xl">−32%</b><span class="block font-mono text-[8px] mt-1 text-stone-500">reported mass</span></div>
-                <div class="metric"><b class="font-display text-2xl">−9%</b><span class="block font-mono text-[8px] mt-1 text-stone-500">unit cost</span></div>
-            </div>
-            <button onclick="closeModal('modal-coupling')" class="mt-8 w-full py-3 rounded-xl bg-stone-900 text-white font-mono text-[10px] uppercase tracking-widest">Close</button>
-        </div>
-    </div>
-
-    <div id="modal-solver" class="fixed inset-0 z-[80] bg-black/60 backdrop-blur-md hidden items-center justify-center p-5">
-        <div class="bg-[#f4f0eb] max-w-2xl w-full rounded-[28px] border border-stone-300 p-7 sm:p-9 shadow-2xl">
-            <div class="flex justify-between items-center border-b hairline pb-4">
-                <span class="font-mono text-[9px] text-sky-700 tracking-widest">ENGINEERING BREAKDOWN / 02</span>
-                <button onclick="closeModal('modal-solver')" class="text-2xl">×</button>
-            </div>
-            <h3 class="font-display font-extrabold text-3xl mt-6">16-DOF Plate Dynamic Solver & CLPT</h3>
-            <p class="text-stone-600 leading-relaxed mt-4">Coded a coupled electromechanical FEA solver in MATLAB using Classical Laminated Plate Theory and 16-DOF Bogner-Fox-Schmit elements. The original portfolio reports a benchmark residual below 2.4%.</p>
-            <div class="mt-7 p-5 bg-stone-950 rounded-2xl text-stone-300 font-mono text-xs leading-loose">[M] u¨ + [K]u = F(t)<br>16 DOF / BFS C1 ELEMENTS<br>CLPT / MODAL RESPONSE<br><span class="text-sky-400">BENCHMARK RESIDUAL &lt; 2.4%</span></div>
-            <button onclick="closeModal('modal-solver')" class="mt-8 w-full py-3 rounded-xl bg-stone-900 text-white font-mono text-[10px] uppercase tracking-widest">Close</button>
-        </div>
-    </div>
-
-<script>
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 1000);
-    camera.position.set(0, 0.15, 9);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    container.appendChild(renderer.domElement);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 1.2));
-    const key = new THREE.DirectionalLight(0xfff5eb, 3.5);
-    key.position.set(7, 12, 8);
-    scene.add(key);
-
-    const fill = new THREE.DirectionalLight(0x3aa8c4, 2.0);
-    fill.position.set(-8, -4, 6);
-    scene.add(fill);
-
-    const rim = new THREE.DirectionalLight(0xea580c, 2.5);
-    rim.position.set(5, 0, -8);
-    scene.add(rim);
-
-    // Master rig for GSAP ScrollTrigger
-    const flightRig = new THREE.Group();
-    scene.add(flightRig);
-
-    // Inner group for continuous idle hovering
-    const drone = new THREE.Group();
-    flightRig.add(drone);
-
-    /* --- REALISTIC PROCEDURAL MATERIALS --- */
-    const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xdfdcd8, metalness: 0.3, roughness: 0.15, clearcoat: 0.8 });
-    const plasticMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
-    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9, metalness: 0.5 });
-    const motorMat = new THREE.MeshStandardMaterial({ color: 0x9a9fa3, metalness: 0.9, roughness: 0.3 });
-    const propMat = new THREE.MeshPhysicalMaterial({ color: 0x111111, transmission: 0.7, opacity: 0.9, transparent: true, roughness: 0.1 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x050505, metalness: 0.9, roughness: 0, clearcoat: 1 });
-    const ledRed = new THREE.MeshBasicMaterial({ color: 0xff0d00 });
-    const ledGreen = new THREE.MeshBasicMaterial({ color: 0x00ff22 });
-
-    /* --- CONSTRUCT DRONE GEOMETRY --- */
-    // Main Fuselage
-    const fuselage = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 1.5), shellMat);
-    const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 32), shellMat);
-    nose.rotation.z = Math.PI / 2;
-    nose.position.z = 0.75;
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 32), shellMat);
-    tail.rotation.z = Math.PI / 2;
-    tail.position.z = -0.75;
-    drone.add(fuselage, nose, tail);
-
-    // Top Battery Pack
-    const battery = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.8), plasticMat);
-    battery.position.set(0, 0.18, -0.1);
-    drone.add(battery);
-
-    // Camera Gimbal Assembly
-    const gimbalRig = new THREE.Group();
-    gimbalRig.position.set(0, -0.18, 0.85);
-    const gimbalArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, 0.08), plasticMat);
-    const cameraBody = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 16), plasticMat);
-    cameraBody.rotation.z = Math.PI / 2;
-    cameraBody.position.y = -0.1;
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 32), glassMat);
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(0, -0.1, 0.05);
-    gimbalRig.add(gimbalArm, cameraBody, lens);
-    drone.add(gimbalRig);
-
-    // Arms, Motors, and Rotors
-    const rotors = [];
-    const armConfigs = [
-        { x: 0.85, z: 0.85, color: ledGreen }, // Front Right
-        { x: -0.85, z: 0.85, color: ledGreen }, // Front Left
-        { x: 0.85, z: -0.85, color: ledRed }, // Back Right
-        { x: -0.85, z: -0.85, color: ledRed }  // Back Left
-    ];
-
-    armConfigs.forEach(pos => {
-        const armAssembly = new THREE.Group();
-        
-        // Angled Carbon Fiber Arm
-        const armLength = Math.hypot(pos.x, pos.z);
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, armLength), carbonMat);
-        arm.position.set(pos.x / 2, 0, pos.z / 2);
-        arm.lookAt(pos.x, 0, pos.z);
-        armAssembly.add(arm);
-
-        // Motor Base
-        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.2, 24), motorMat);
-        motor.position.set(pos.x, 0.08, pos.z);
-        armAssembly.add(motor);
-
-        // Rotor Hub
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 16), motorMat);
-        hub.position.set(pos.x, 0.15, pos.z);
-        armAssembly.add(hub);
-
-        // Propeller Blades
-        const propRig = new THREE.Group();
-        propRig.position.set(pos.x, 0.28, pos.z);
-        const bladeGeo = new THREE.BoxGeometry(1.3, 0.015, 0.1);
-        const blade1 = new THREE.Mesh(bladeGeo, propMat);
-        const blade2 = new THREE.Mesh(bladeGeo, propMat);
-        blade2.rotation.y = Math.PI / 2;
-        propRig.add(blade1, blade2);
-        rotors.push(propRig);
-        armAssembly.add(propRig);
-
-        // LED Indicators
-        const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 16), pos.color);
-        led.position.set(pos.x, -0.05, pos.z);
-        armAssembly.add(led);
-
-        // Landing Struts
-        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.01, 0.3, 8), plasticMat);
-        strut.position.set(pos.x, -0.15, pos.z);
-        armAssembly.add(strut);
-
-        drone.add(armAssembly);
-    });
-
-    /* --- ANIMATION & SCROLL RIGGING --- */
-    flightRig.position.set(2.8, 0.25, 0.3);
-    flightRig.rotation.set(0.2, -0.55, 0.08);
-
-    gsap.registerPlugin(ScrollTrigger);
-    const tl = gsap.timeline({
-        scrollTrigger: {
-            trigger: 'body',
-            start: 'top top',
-            end: 'bottom bottom',
-            scrub: 1.5
-        }
-    });
-
-    tl.to(flightRig.position, {x: -2.8, y: 0.4, z: 0.4, ease: 'power2.inOut'}, 0)
-      .to(flightRig.rotation, {x: 0.28, y: 0.72, z: -0.18, ease: 'power2.inOut'}, 0)
-      .to(flightRig.position, {x: 2.2, y: -0.35, z: 1.0, ease: 'power2.inOut'}, 0.22)
-      .to(flightRig.rotation, {x: 0.48, y: -0.4, z: 0.22, ease: 'power2.inOut'}, 0.22)
-      .to(flightRig.position, {x: -2.2, y: 0.15, z: 0.5, ease: 'power2.inOut'}, 0.52)
-      .to(flightRig.rotation, {x: -0.12, y: 0.95, z: -0.25, ease: 'power2.inOut'}, 0.52)
-      .to(flightRig.position, {x: 1.0, y: -0.1, z: 1.8, ease: 'power2.inOut'}, 0.78)
-      .to(flightRig.rotation, {x: 0.08, y: 0.15, z: 0, ease: 'power2.inOut'}, 0.78)
-      .to(flightRig.position, {x: 4.5, y: 0.35, z: 1.0, ease: 'power2.inOut'}, 1);
-
-
-    /* --- CUSTOM CURSOR TRACKING --- */
-    const cursorDot = document.getElementById('cursorDot');
-    const cursorRing = document.getElementById('cursorRing');
-    
-    // Start cursor off-screen so it doesn't default to the top-left corner
-    let mouseX = -100, mouseY = -100;
-    let ringX = -100, ringY = -100;
-
-    window.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-        
-        // Instantly move the center dot
-        cursorDot.style.left = mouseX + 'px';
-        cursorDot.style.top = mouseY + 'px';
-    });
-
-
-    /* --- MAIN RENDER LOOP --- */
-    function animate() {
-        requestAnimationFrame(animate);
-        const time = performance.now() * 0.001;
-        
-        // Constant, high-speed rotor blur independent of scrolling
-        rotors.forEach((r, i) => r.rotation.y += (i % 2 === 0 ? 0.4 : -0.4));
-        
-        // Continuous, seamless idle hovering applied to the inner drone group
-        drone.position.y = Math.sin(time * 1.8) * 0.08;
-        drone.rotation.z = Math.sin(time * 1.2) * 0.02;
-        drone.rotation.x = Math.cos(time * 1.5) * 0.02;
-
-        // Smoothly interpolate the outer ring towards the current mouse position
-        ringX += (mouseX - ringX) * 0.15;
-        ringY += (mouseY - ringY) * 0.15;
-        cursorRing.style.left = ringX + 'px';
-        cursorRing.style.top = ringY + 'px';
-
-        renderer.render(scene, camera);
-    }
-    animate();
-
-    /* --- EVENT LISTENERS & MODALS --- */
-    addEventListener('resize', () => {
-        camera.aspect = innerWidth / innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(innerWidth, innerHeight);
-    });
-
-    gsap.utils.toArray('.reveal').forEach((el, i) => 
-        gsap.to(el, {
-            opacity: 1, 
-            y: 0, 
-            duration: 0.8, 
-            ease: 'power3.out', 
-            delay: (i % 4) * 0.06, 
-            scrollTrigger: { trigger: el, start: 'top 88%', once: true }
-        })
-    );
-
-    function openModal(id) {
-        const m = document.getElementById(id);
-        if(m) { m.classList.remove('hidden'); m.classList.add('flex'); document.body.style.overflow = 'hidden'; }
-    }
-    function closeModal(id) {
-        const m = document.getElementById(id);
-        if(m) { m.classList.add('hidden'); m.classList.remove('flex'); document.body.style.overflow = 'auto'; }
-    }
-    document.addEventListener('keydown', e => {
-        if(e.key === 'Escape') {
-            document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
-            document.body.style.overflow = 'auto';
-        }
-    });
-    document.querySelectorAll('[id^="modal-"]').forEach(m => m.addEventListener('click', e => {
-        if(e.target === m) { m.classList.add('hidden'); document.body.style.overflow = 'auto'; }
-    }));
-</script>
+    <section id="skills" class="closing frame" aria-labelledby="skills-title">
+      <p class="eyebrow">03 // Technical skills</p><h2 id="skills-title">Tools and methods</h2>
+      <dl class="skills-grid">
+        <div><dt>Simulation</dt><dd>Abaqus/Explicit and Standard, ANSYS Mechanical, HyperMesh, LS-DYNA</dd></div>
+        <div><dt>Automation</dt><dd>Python, Abaqus Scripting Interface, NumPy, SciPy, MATLAB</dd></div>
+        <div><dt>CAD and optimization</dt><dd>SOLIDWORKS, Creo, Fusion 360, Inventor, topology optimization, GD&amp;T</dd></div>
+      </dl>
+      <h3>Publications</h3>
+      <ul class="publications">
+        <li>Whalen et al. (2025). <em>Influence of Surface Roughness on Supercooled Droplet Impacts.</em> APS Division of Fluid Dynamics Annual Meeting.</li>
+        <li>Dynamic rotor stress and material optimization. 11th International Conference on Contemporary Engineering and Technology, 2023.</li>
+      </ul>
+    </section>
+  </main>
+  <footer id="contact" class="footer frame">
+    <div><p class="eyebrow">Contact · Blacksburg, VA</p><h2>Get in touch</h2></div>
+    <div class="actions"><a class="button" href="mailto:animeshdk@vt.edu">Email</a><a class="secondary" href="https://www.linkedin.com/in/animeshkulkarni">LinkedIn</a><a class="secondary" href="https://github.com/animeshdk/animeshdk.github.io">GitHub</a></div>
+  </footer>
 </body>
 </html>
