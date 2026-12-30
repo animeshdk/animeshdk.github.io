@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const focusGroups = {
   chassis: ['Body_Top_Shell','Body_Bottom_Shell','Arm_Sockets'],
@@ -121,36 +122,94 @@ const surfaceByGroup = new Map([
   ['Nav_LED_Front','lime'],['Battery_LEDs','lime'],['Nav_LED_Rear','red']
 ]);
 
-function wovenCarbon() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  const tile = 16;
-  ctx.fillStyle = '#141619';
-  ctx.fillRect(0,0,128,128);
-  for (let row=0; row<8; row++) {
-    for (let col=0; col<8; col++) {
-      const x=col*tile, y=row*tile;
-      const vertical = (row+col)%4<2;
-      const shade = vertical ? ctx.createLinearGradient(x,y,x+tile,y) : ctx.createLinearGradient(x,y,x,y+tile);
-      shade.addColorStop(0,'#111316');
-      shade.addColorStop(.19,vertical?'#30353a':'#24282d');
-      shade.addColorStop(.63,vertical?'#252a2e':'#1c2024');
-      shade.addColorStop(1,'#141619');
-      ctx.fillStyle=shade;
-      ctx.fillRect(x,y,tile,tile);
-      ctx.fillStyle='#c4d0da15';
-      for (let fiber=2; fiber<tile; fiber+=3) {
-        if (vertical) ctx.fillRect(x+fiber,y,1,tile);
-        else ctx.fillRect(x,y+fiber,tile,1);
-      }
+const curvedGroups = new Set(['Body_Top_Shell','Body_Bottom_Shell','Motor_bell','Camera_Head','Smart_Batteries']);
+const spinningGroups = new Set(['Props_15in','Prop_Nuts','Motor_bell','Motor_shaft']);
+
+function surfaceTextures(profile) {
+  const size = 1024;
+  const wrap = size - 1;
+  const count = size * size;
+  const carbon = profile === 'carbon';
+  const height = new Float32Array(count);
+  const albedo = new Uint8Array(count * 4);
+  const normals = new Uint8Array(count * 4);
+  const roughness = new Uint8Array(count * 4);
+  const tau = 2 * Math.PI;
+
+  // Precompute the repeating strand and brush profiles used to build the same tile on every load.
+  const bundle = Float32Array.from({length:size}, (_, i) => Math.sin(Math.PI * (i % 128 + .5) / 128));
+  const strands = Float32Array.from({length:size}, (_, i) => Math.cos(tau * i * 64 / size));
+  const brush = Float32Array.from({length:size}, (_, i) => {
+    const phase = tau * i / size;
+    return .47 + .22 * Math.sin(117 * phase) + .18 * Math.cos(249 * phase) + .13 * Math.cos(377 * phase);
+  });
+  for (let y = 0; y < size; y++) {
+    const grainShift = Math.round(2 * Math.sin(tau * y / size));
+    for (let x = 0; x < size; x++) {
+      const alongX = ((x >> 7) + (y >> 7)) % 4 < 2;
+      const across = alongX ? y : x;
+      const along = alongX ? x : y;
+      height[y * size + x] = carbon
+        ? bundle[across] * (.68 + .23 * bundle[along] + .09 * strands[across])
+        : brush[(x + grainShift) & wrap];
     }
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.name='Woven charcoal carbon fiber';
-  texture.colorSpace=THREE.SRGBColorSpace;
-  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  return texture;
+
+  const relief = carbon ? 10 : 2.4;
+  for (let y = 0; y < size; y++) {
+    const row = y * size;
+    const previousRow = ((y - 1) & wrap) * size;
+    const nextRow = ((y + 1) & wrap) * size;
+    for (let x = 0; x < size; x++) {
+      const pixel = (row + x) * 4;
+      const grain = height[row + x];
+      const base = carbon ? 18 + 30 * grain : 217 + 36 * grain;
+      const matte = carbon ? 237 - 42 * grain : 245 - 58 * grain;
+      albedo[pixel] = base;
+      albedo[pixel + 1] = base + (carbon ? 2 : 0);
+      albedo[pixel + 2] = base + (carbon ? 5 : 0);
+      roughness[pixel] = roughness[pixel + 1] = roughness[pixel + 2] = matte;
+
+      const nx = relief * (height[row + ((x - 1) & wrap)] - height[row + ((x + 1) & wrap)]);
+      const ny = relief * (height[previousRow + x] - height[nextRow + x]);
+      const length = Math.hypot(nx, ny, 1);
+      normals[pixel] = 127.5 * (1 + nx / length);
+      normals[pixel + 1] = 127.5 * (1 + ny / length);
+      normals[pixel + 2] = 127.5 * (1 + 1 / length);
+      albedo[pixel + 3] = normals[pixel + 3] = roughness[pixel + 3] = 255;
+    }
+  }
+
+  function makeTexture(data, label, colorSpace) {
+    const texture = new THREE.DataTexture(data, size, size);
+    texture.name = `${profile} ${label}`;
+    texture.colorSpace = colorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+  }
+  return {
+    map: makeTexture(albedo, 'albedo', THREE.SRGBColorSpace),
+    normalMap: makeTexture(normals, 'normals', THREE.NoColorSpace),
+    roughnessMap: makeTexture(roughness, 'roughness', THREE.NoColorSpace)
+  };
+}
+
+function smoothCADGeometry(source) {
+  const geometry = source.clone();
+  // Split CAD normals prevent otherwise identical positions from welding.
+  geometry.deleteAttribute('normal');
+  geometry.deleteAttribute('tangent');
+  geometry.computeBoundingBox();
+  const extent = geometry.boundingBox.getSize(new THREE.Vector3());
+  const tolerance = Math.max(1e-7, Math.max(extent.x, extent.y, extent.z) * 1e-6);
+  const welded = mergeVertices(geometry, tolerance);
+  geometry.dispose();
+  welded.computeVertexNormals();
+  return welded;
 }
 
 function mapSurfaceUVs(mesh) {
@@ -286,7 +345,8 @@ export async function loadDrone() {
     const nearest=hubs.reduce((best,hub)=>horizontalDistance(hub,center)<horizontalDistance(best,center)?hub:best);
     return nearest===frontRight;
   }
-  const weave=wovenCarbon();
+  const finishes = {carbon:surfaceTextures('carbon'),gunmetal:surfaceTextures('gunmetal')};
+  const textures = Object.values(finishes).flatMap(finish => Object.values(finish));
   const materials=new Map();
   const discardedMaterials=new Set();
   const discardedGeometries=new Set();
@@ -295,9 +355,12 @@ export async function loadDrone() {
     const profile=surfaceByGroup.get(name)??'graphite';
     const key=profile+' '+(system??'')+' '+focal;
     if (!materials.has(key)) {
-      const live=new THREE.MeshPhysicalMaterial(surfaces[profile]);
+      const live=new THREE.MeshPhysicalMaterial({...surfaces[profile],flatShading:false});
       live.name=profile+' aerospace finish';
-      if (profile==='carbon') live.map=weave;
+      if (finishes[profile]) {
+        Object.assign(live, finishes[profile]);
+        live.normalScale.setScalar(profile==='carbon'?.36:.29);
+      }
       materials.set(key,{live,system,focal,emission:live.emissive.clone(),strength:live.emissiveIntensity,isLed:profile==='lime'||profile==='red'});
     }
     return materials.get(key).live;
@@ -315,18 +378,21 @@ export async function loadDrone() {
       offset.applyMatrix3(inverse.setFromMatrix4(mesh.parent.matrixWorld).invert());
 
       const profile=surfaceByGroup.get(name);
-      const needsUV=(profile==='carbon'||profile==='gunmetal')&&!mesh.geometry.hasAttribute('uv');
-      if (needsUV||system==='rotor') {
+      const needsUV=Boolean(finishes[profile])&&!mesh.geometry.hasAttribute('uv');
+      const smooth=modelSource==='cad'&&curvedGroups.has(name);
+      const rotates=spinningGroups.has(name);
+      if (needsUV||smooth||rotates) {
         discardedGeometries.add(mesh.geometry);
-        mesh.geometry=mesh.geometry.clone();
+        mesh.geometry=smooth?smoothCADGeometry(mesh.geometry):mesh.geometry.clone();
       }
       if (needsUV) mapSurfaceUVs(mesh);
 
       let spin = null;
-      if (system === 'rotor') {
-        mesh.geometry.computeBoundingBox();
-        const hub = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
-        // CAD meshes carry their offsets in vertex space; translate each hub to its own local origin.
+      if (rotates) {
+        const motor = hubs.reduce((best,candidate) =>
+          horizontalDistance(candidate,center)<horizontalDistance(best,center)?candidate:best, hubs[0]??center);
+        const hub = mesh.worldToLocal(new THREE.Vector3(motor.x,center.y,motor.z));
+        // Rebase the geometry and compensate its position, keeping the rest pose intact.
         mesh.geometry.translate(-hub.x,-hub.y,-hub.z);
         home.add(hub.multiply(mesh.scale).applyQuaternion(mesh.quaternion));
         mesh.position.copy(home);
@@ -334,7 +400,7 @@ export async function loadDrone() {
         spin = {
           axis: new THREE.Vector3(0,1,0).applyQuaternion(tempQuat.invert()),
           home: mesh.quaternion.clone(),
-          direction: center.x*center.z < 0 ? -1 : 1
+          direction: motor.x*motor.z < 0 ? -1 : 1
         };
       }
 
@@ -351,11 +417,11 @@ export async function loadDrone() {
   for (const old of discardedGeometries) if (!geometries.has(old)) old.dispose();
 
   return {
-    rig,parts,targets,weave,modelSource,materials:[...materials.values()],
+    rig,parts,targets,textures,modelSource,materials:[...materials.values()],
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       for (const {live} of materials.values()) live.dispose();
-      weave.dispose();
+      for (const texture of textures) texture.dispose();
     }
   };
 }

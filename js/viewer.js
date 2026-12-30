@@ -11,6 +11,7 @@ const smooth = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); 
 const between = (value, start, end) => smooth((value - start) / Math.max(Number.EPSILON, end - start));
 const chapterStart = .15;
 const chapterEnd = .95;
+const inspectionStart = .26;
 const homeDistance = 6.05;
 const entryDistance = homeDistance * .65;
 const cameraShots = [
@@ -26,8 +27,10 @@ export async function mountViewer(enabled = () => true) {
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('drone-canvas');
   const sequence = document.getElementById('sequence');
+  const hero = stage.querySelector('.hero');
   const about = document.getElementById('about');
   const systems = document.getElementById('exploded-view');
+  const layers = [hero, about, systems];
   const leader = document.getElementById('leader');
   const line = leader.querySelector('path');
   const dot = leader.querySelector('circle');
@@ -53,7 +56,11 @@ export async function mountViewer(enabled = () => true) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  drone.weave.anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy());
+  const anisotropy = renderer.capabilities.getMaxAnisotropy();
+  for (const texture of drone.textures) {
+    texture.anisotropy = anisotropy;
+    texture.needsUpdate = true;
+  }
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -87,9 +94,6 @@ export async function mountViewer(enabled = () => true) {
   for (const {live} of drone.materials) live.envMap=reflections.texture;
 
   // The slot is a sibling of the decorative layers inside the pinned stage.
-  stage.removeAttribute('aria-hidden');
-  canvas.setAttribute('aria-hidden', 'true');
-  leader.setAttribute('aria-hidden', 'true');
   const cardSlot = document.createElement('aside');
   cardSlot.className = 'project-slot';
   cardSlot.setAttribute('aria-label', 'Active drone system');
@@ -103,11 +107,12 @@ export async function mountViewer(enabled = () => true) {
   const chapterButtons = [...cardNavigation.querySelectorAll('button')];
 
   document.body.classList.add('has-drone');
-  stage.hidden = false;
+  canvas.hidden = false;
+  leader.removeAttribute('hidden');
   stage.dataset.model = drone.modelSource;
 
-  const inspectionState = {progress:0};
-  let layout, view;
+  const stageState = {progress:0};
+  let measured = false;
   let activeIndex = -1;
   let shownIndex = -1;
   let cardTween;
@@ -116,6 +121,7 @@ export async function mountViewer(enabled = () => true) {
   let pointerDirty = false;
   let hoveringAt = -1;
   let previous, propellerAngle = 0;
+  let previousPhase;
   let show = true;
   let invalidContext = false;
   let contextTimeout;
@@ -130,7 +136,6 @@ export async function mountViewer(enabled = () => true) {
   const interactiveMeshes = drone.parts.map(part => part.mesh);
   const rigBounds = new THREE.Box3();
   const leaderBounds = new THREE.Box3();
-  const fitBounds = new THREE.Box3();
   const aim = new THREE.Vector3();
   const previousAim = new THREE.Vector3();
   const nextAim = new THREE.Vector3();
@@ -139,31 +144,32 @@ export async function mountViewer(enabled = () => true) {
   const outward = new THREE.Vector3();
 
   function measure() {
-    view = stage.getBoundingClientRect();
+    const view = stage.getBoundingClientRect();
     if (!view.width || !view.height) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(view.width, view.height, false);
     camera.aspect = view.width / view.height;
     leader.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`);
-    const base = sequence.getBoundingClientRect().top;
-    const top = element => element.getBoundingClientRect().top - base;
-    layout = {
-      about:top(about),
-      aboutHeight:about.offsetHeight
-    };
+    measured = true;
   }
 
   measure();
-  // Pin the same canvas through the hero, About and inspection. The inspection itself has
-  // an independent, fixed five-viewport scroll range, regardless of project-card heights.
-  const stagePin = ScrollTrigger.create({
-    trigger:sequence, start:'top top', end:'bottom bottom',
-    pin:stage, pinSpacing:false, anticipatePin:1, onRefresh:measure
+  // Reserve roughly five viewport heights for the inspection within this single pin.
+  const master = gsap.timeline({
+    scrollTrigger:{
+      trigger:sequence, start:'top top', end:'+=680%', scrub:1,
+      pin:stage, pinSpacing:true, anticipatePin:1, onRefresh:measure,
+      onLeave(self) {
+        self.getTween()?.progress(1);
+        self.animation.progress(1);
+        draw(gsap.ticker.time, true);
+        cardTween?.kill();
+        cardSlot.hidden = true;
+        shownIndex = -1;
+      }
+    }
   });
-  const inspection = gsap.timeline({
-    scrollTrigger:{trigger:systems,start:'top top',end:'+=500%',scrub:1}
-  });
-  inspection.to(inspectionState,{progress:1,duration:1,ease:'none'});
+  master.to(stageState,{progress:1,duration:1,ease:'none'});
   const observer = new IntersectionObserver(([entry]) => {
     show = entry.isIntersecting;
     if (!show) {
@@ -232,13 +238,60 @@ export async function mountViewer(enabled = () => true) {
     }
   }
 
+  function scrollToProgress(progress, behavior) {
+    const {start, end} = master.scrollTrigger;
+    window.scrollTo({top:start + (end - start) * progress, behavior});
+  }
+
+  const stageLinks = new Map([
+    ['#hero-heading', 0], ['#about', .23], ['#exploded-view', .30]
+  ]);
+
+  function followHash(behavior) {
+    const hash = window.location.hash;
+    if (stageLinks.has(hash)) {
+      scrollToProgress(stageLinks.get(hash), behavior);
+      return true;
+    }
+    if (hash === '#skills' || hash === '#contact') {
+      document.getElementById(hash.slice(1)).scrollIntoView({behavior});
+      return true;
+    }
+    return false;
+  }
+
+  function onHashChange() {
+    if (followHash('instant')) snapToScroll();
+  }
+
+  function onStageLink(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
+    const hash = link?.getAttribute('href');
+    if (!stageLinks.has(hash)) return;
+    event.preventDefault();
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    followHash(hash === '#hero-heading' ? 'instant' : 'smooth');
+    if (hash === '#hero-heading') {
+      snapToScroll();
+      document.getElementById('hero-heading').focus({preventScroll:true});
+    }
+  }
+
+  function snapToScroll() {
+    ScrollTrigger.update();
+    const trigger = master.scrollTrigger;
+    trigger.getTween()?.progress(1);
+    master.progress(trigger.progress);
+    draw(gsap.ticker.time, true);
+  }
+
   cardNavigation.addEventListener('click', event => {
     const button = event.target.closest('button[data-direction]');
     if (!button || button.getAttribute('aria-disabled') === 'true' || shownIndex < 0) return;
     const next = shownIndex + Number(button.dataset.direction);
-    const trigger = inspection.scrollTrigger;
     const progress = chapterStart + (next + .72) * chapterSpan;
-    window.scrollTo({top:trigger.start + (trigger.end - trigger.start) * progress, behavior:'smooth'});
+    scrollToProgress(inspectionStart + (1 - inspectionStart) * progress, 'smooth');
   });
 
   function pick(event) {
@@ -386,15 +439,25 @@ export async function mountViewer(enabled = () => true) {
     }
   }
 
-  function draw(time) {
-    if (!layout || !show || invalidContext || document.hidden) return;
+  function setLayerOpacity(layer, opacity) {
+    layer.style.setProperty('--stage-opacity', opacity.toFixed(3));
+    layer.inert = opacity <= .08;
+  }
+
+  function draw(time, force) {
+    if (!measured || (force !== true && !show) || invalidContext || document.hidden) return;
     const delta = Math.min(.05, Math.max(0, previous === undefined ? 1 / 60 : time - previous));
     previous = time;
-    const height = view.height;
-    const y = window.scrollY - stagePin.start;
-    const progress=clamp(inspectionState.progress);
-    const centeredAt = layout.about + layout.aboutHeight * .28;
-    const centered = progress>0?1:between(y, layout.about - height * .72, centeredAt);
+    const phase = clamp(stageState.progress);
+    const progress = clamp((phase - inspectionStart) / (1 - inspectionStart));
+    const centered = between(phase, .08, inspectionStart);
+    const aboutOpacity = between(phase, .14, .22) * (1 - between(phase, .24, .30));
+    if (phase !== previousPhase) {
+      setLayerOpacity(hero, 1 - between(phase, .07, .17));
+      setLayerOpacity(about, aboutOpacity);
+      setLayerOpacity(systems, between(phase, .27, .30) * (1 - between(phase, .32, .37)));
+      previousPhase = phase;
+    }
     const entry=smooth(progress/chapterStart);
     const exit=between(progress,chapterEnd,1);
     const spread=entry*(1-exit);
@@ -410,7 +473,7 @@ export async function mountViewer(enabled = () => true) {
     drone.rig.position.set(heroX * (1 - centered), (.065 + .029 * Math.sin(time * 1.45)) * (1 - centered), 0);
     drone.rig.rotation.set(THREE.MathUtils.lerp(.15, .10, centered), THREE.MathUtils.lerp(-.51, .26, centered), .033 * (1 - centered));
     drone.rig.scale.setScalar(THREE.MathUtils.lerp(aspect < 1.27 ? .92 : 1.26, 1, centered));
-    propellerAngle += delta * (1 - centered) * 8.5;
+    propellerAngle = (propellerAngle + delta * THREE.MathUtils.lerp(8.5, 4, spread)) % (2 * Math.PI);
     for (const {mesh, home, offset, spin: rotor} of drone.parts) {
       mesh.position.copy(home).addScaledVector(offset, spread);
       if (rotor) {
@@ -428,7 +491,7 @@ export async function mountViewer(enabled = () => true) {
       hoveringAt = time;
     }
     const focus = index < 0 ? undefined : steps[shownIndex < 0 ? index : shownIndex].dataset.system;
-    shade(focus, 1 - centered * .22 * (1 - entry), time);
+    shade(focus, 1 - aboutOpacity * .22, time);
     updateLeader();
     renderer.render(scene, camera);
   }
@@ -436,9 +499,12 @@ export async function mountViewer(enabled = () => true) {
   sequence.addEventListener('pointermove', onPointer, {passive:true});
   sequence.addEventListener('pointerleave', onLeave);
   sequence.addEventListener('click', onClick);
+  document.addEventListener('click', onStageLink);
+  window.addEventListener('hashchange', onHashChange);
   gsap.ticker.add(draw);
   ScrollTrigger.refresh();
-  draw(gsap.ticker.time||0);
+  followHash('instant');
+  snapToScroll();
 
   function unmount() {
     if (disposed) return;
@@ -446,20 +512,25 @@ export async function mountViewer(enabled = () => true) {
     window.clearTimeout(contextTimeout);
     cardTween?.kill();
     gsap.ticker.remove(draw);
-    inspection.scrollTrigger?.kill();
-    inspection.kill();
-    stagePin.kill();
+    master.scrollTrigger?.kill();
+    master.kill();
     observer.disconnect();
     sequence.removeEventListener('pointermove', onPointer);
     sequence.removeEventListener('pointerleave', onLeave);
     sequence.removeEventListener('click', onClick);
+    document.removeEventListener('click', onStageLink);
+    window.removeEventListener('hashchange', onHashChange);
     canvas.removeEventListener('webglcontextlost', onContextLoss);
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
     cardSlot.remove();
     sequence.classList.remove('is-pickable');
     document.body.classList.remove('has-drone');
-    stage.hidden = true;
-    stage.setAttribute('aria-hidden', 'true');
+    canvas.hidden = true;
+    leader.setAttribute('hidden', '');
+    for (const layer of layers) {
+      layer.style.removeProperty('--stage-opacity');
+      layer.inert = false;
+    }
     leader.classList.remove('visible');
     drone.dispose();
     scene.environment = null;
