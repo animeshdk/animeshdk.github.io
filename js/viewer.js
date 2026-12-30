@@ -8,9 +8,19 @@ gsap.registerPlugin(ScrollTrigger);
 
 const clamp = (value) => Math.max(0, Math.min(value, 1));
 const smooth = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
-const between = (value, start, end) => smooth((value - start) / Math.max(1, end - start));
-const orbitByChapter = [-.08, .15, -.17, .10, -.11];
-const pitchByChapter = [.48, .43, .58, .53, .35];
+const between = (value, start, end) => smooth((value - start) / Math.max(Number.EPSILON, end - start));
+const chapterStart = .15;
+const chapterEnd = .95;
+const homeDistance = 6.05;
+const entryDistance = homeDistance * .65;
+const cameraShots = [
+  {yaw:.06,pitch:.55,from:3.20,to:2.42,fov:29},
+  {yaw:.62,pitch:.36,from:2.55,to:1.72,fov:28},
+  {yaw:.76,pitch:.71,from:2.40,to:1.61,fov:28},
+  {yaw:.16,pitch:.94,from:2.55,to:1.63,fov:27},
+  {yaw:.44,pitch:-.14,from:2.48,to:1.70,fov:29}
+];
+const chapterSpan = (chapterEnd - chapterStart) / cameraShots.length;
 
 export async function mountViewer(enabled = () => true) {
   const stage = document.getElementById('stage');
@@ -18,7 +28,6 @@ export async function mountViewer(enabled = () => true) {
   const sequence = document.getElementById('sequence');
   const about = document.getElementById('about');
   const systems = document.getElementById('exploded-view');
-  const reassemble = document.getElementById('reassemble');
   const leader = document.getElementById('leader');
   const line = leader.querySelector('path');
   const dot = leader.querySelector('circle');
@@ -75,6 +84,7 @@ export async function mountViewer(enabled = () => true) {
     scene.add(light);
   }
   scene.add(drone.rig);
+  for (const {live} of drone.materials) live.envMap=reflections.texture;
 
   // The slot is a sibling of the decorative layers inside the pinned stage.
   stage.removeAttribute('aria-hidden');
@@ -84,7 +94,7 @@ export async function mountViewer(enabled = () => true) {
   cardSlot.className = 'project-slot';
   cardSlot.setAttribute('aria-label', 'Active drone system');
   cardSlot.hidden = true;
-  cardSlot.innerHTML = '<div class="slot-card"></div><nav class="slot-navigation" aria-label="Drone projects"><button type="button" data-direction="-1" aria-label="Previous project">←</button><span aria-live="polite"></span><button type="button" data-direction="1" aria-label="Next project">→</button></nav>';
+  cardSlot.innerHTML = '<div class="slot-card"></div><nav class="slot-navigation" aria-label="Drone projects"><button type="button" data-direction="-1" aria-label="Previous project">&lt;</button><span aria-live="polite"></span><button type="button" data-direction="1" aria-label="Next project">&gt;</button></nav>';
   stage.append(cardSlot);
 
   const cardContent = cardSlot.querySelector('.slot-card');
@@ -96,7 +106,7 @@ export async function mountViewer(enabled = () => true) {
   stage.hidden = false;
   stage.dataset.model = drone.modelSource;
 
-  const tracker = {progress:0};
+  const inspectionState = {progress:0};
   let layout, view;
   let activeIndex = -1;
   let shownIndex = -1;
@@ -106,7 +116,6 @@ export async function mountViewer(enabled = () => true) {
   let pointerDirty = false;
   let hoveringAt = -1;
   let previous, propellerAngle = 0;
-  let yaw = 0, pitch = .36;
   let show = true;
   let invalidContext = false;
   let contextTimeout;
@@ -115,7 +124,7 @@ export async function mountViewer(enabled = () => true) {
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const targetPoint = new THREE.Vector3();
-  const highlight = new THREE.Color(0xc8ff4d);
+  const highlight = new THREE.Color('#C8FF4D');
   const spin = new THREE.Quaternion();
   const hits = [];
   const interactiveMeshes = drone.parts.map(part => part.mesh);
@@ -123,12 +132,11 @@ export async function mountViewer(enabled = () => true) {
   const leaderBounds = new THREE.Box3();
   const fitBounds = new THREE.Box3();
   const aim = new THREE.Vector3();
+  const previousAim = new THREE.Vector3();
+  const nextAim = new THREE.Vector3();
+  const assemblyCenter = new THREE.Vector3();
+  const boundsCenter = new THREE.Vector3();
   const outward = new THREE.Vector3();
-  const right = new THREE.Vector3();
-  const up = new THREE.Vector3();
-  const worldUp = new THREE.Vector3(0,1,0);
-  const worldToFit = new THREE.Matrix4();
-  const meshToFit = new THREE.Matrix4();
 
   function measure() {
     view = stage.getBoundingClientRect();
@@ -140,30 +148,22 @@ export async function mountViewer(enabled = () => true) {
     const base = sequence.getBoundingClientRect().top;
     const top = element => element.getBoundingClientRect().top - base;
     layout = {
-      total:Math.max(1, sequence.offsetHeight - view.height),
       about:top(about),
-      aboutHeight:about.offsetHeight,
-      systems:top(systems),
-      steps:steps.map(top),
-      closing:top(reassemble)
+      aboutHeight:about.offsetHeight
     };
   }
 
   measure();
-  const tween = gsap.to(tracker, {
-    progress:1,
-    ease:'none',
-    scrollTrigger:{
-      trigger:sequence,
-      start:'top top',
-      end:'bottom bottom',
-      scrub:.38,
-      pin:stage,
-      pinSpacing:false,
-      anticipatePin:1,
-      onRefresh:measure
-    }
+  // Pin the same canvas through the hero, About and inspection. The inspection itself has
+  // an independent, fixed five-viewport scroll range, regardless of project-card heights.
+  const stagePin = ScrollTrigger.create({
+    trigger:sequence, start:'top top', end:'bottom bottom',
+    pin:stage, pinSpacing:false, anticipatePin:1, onRefresh:measure
   });
+  const inspection = gsap.timeline({
+    scrollTrigger:{trigger:systems,start:'top top',end:'+=500%',scrub:1}
+  });
+  inspection.to(inspectionState,{progress:1,duration:1,ease:'none'});
   const observer = new IntersectionObserver(([entry]) => {
     show = entry.isIntersecting;
     if (!show) {
@@ -187,10 +187,9 @@ export async function mountViewer(enabled = () => true) {
   canvas.addEventListener('webglcontextlost', onContextLoss);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
 
-  function systemAt(y, height) {
-    const middle = y + height * .52;
-    if (middle < layout.systems || middle > layout.closing) return -1;
-    return Math.max(0, layout.steps.findLastIndex(top => top <= middle));
+  function systemAt(progress) {
+    if (progress < chapterStart || progress >= chapterEnd) return -1;
+    return Math.min(steps.length - 1, Math.floor((progress - chapterStart) / chapterSpan + 1e-8));
   }
 
   function revealCard(index) {
@@ -237,9 +236,9 @@ export async function mountViewer(enabled = () => true) {
     const button = event.target.closest('button[data-direction]');
     if (!button || button.getAttribute('aria-disabled') === 'true' || shownIndex < 0) return;
     const next = shownIndex + Number(button.dataset.direction);
-    const trigger = tween.scrollTrigger;
-    const y = layout.steps[next] - view.height * .36;
-    window.scrollTo({top:trigger.start + Math.max(0, Math.min(layout.total, y)), behavior:'smooth'});
+    const trigger = inspection.scrollTrigger;
+    const progress = chapterStart + (next + .72) * chapterSpan;
+    window.scrollTo({top:trigger.start + (trigger.end - trigger.start) * progress, behavior:'smooth'});
   });
 
   function pick(event) {
@@ -279,19 +278,19 @@ export async function mountViewer(enabled = () => true) {
       return;
     }
     const system = steps[shownIndex].dataset.system;
-    const targetNode = drone.targets.get(system);
+    const targetNode = drone.targets.get(system)?.anchor;
     if (!targetNode || leaderBounds.setFromObject(targetNode).isEmpty()) {
       leader.classList.remove('visible');
       return;
     }
 
-    // Read the selected CAD group's world bounds after the pose and camera matrices are current.
+    // Project the selected child (for example, the front-right motor bell), after all pose updates.
     leaderBounds.getCenter(targetPoint).project(camera);
     const rect = stage.getBoundingClientRect();
     const card = cardContent.firstElementChild.getBoundingClientRect();
     const x = (targetPoint.x + 1) * .5 * rect.width;
     const y = (1 - targetPoint.y) * .5 * rect.height;
-    if (targetPoint.z < -1 || targetPoint.z > 1 || !Number.isFinite(x + y)) {
+    if (targetPoint.z < -1 || targetPoint.z > 1 || x < 0 || x > rect.width || y < 0 || y > rect.height || !Number.isFinite(x + y)) {
       leader.classList.remove('visible');
       return;
     }
@@ -312,60 +311,77 @@ export async function mountViewer(enabled = () => true) {
     leader.classList.add('visible');
   }
 
-  function fittedDistance(fraction) {
-    right.crossVectors(worldUp, outward).normalize();
-    up.crossVectors(outward, right);
-    worldToFit.set(
-      right.x, right.y, right.z, -right.dot(aim),
-      up.x, up.y, up.z, -up.dot(aim),
-      outward.x, outward.y, outward.z, -outward.dot(aim),
-      0, 0, 0, 1
-    );
-    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const halfWidth = halfHeight * camera.aspect;
-    let distance = 1.1;
-
-    // Use each moving part's bounds rather than the loose diagonal of the entire assembly.
-    // Horizontal fit keeps the geometry inside narrower desktop viewports.
-    for (const {mesh} of drone.parts) {
-      meshToFit.multiplyMatrices(worldToFit, mesh.matrixWorld);
-      fitBounds.copy(mesh.geometry.boundingBox).applyMatrix4(meshToFit);
-      const vertical = Math.max(Math.abs(fitBounds.min.y), Math.abs(fitBounds.max.y)) / (halfHeight * fraction);
-      const horizontal = Math.max(Math.abs(fitBounds.min.x), Math.abs(fitBounds.max.x)) / (halfWidth * .93);
-      distance = Math.max(distance, fitBounds.max.z + Math.max(vertical, horizontal));
+  function chapterPoint(index,point) {
+    const framing=drone.targets.get(steps[index].dataset.system)?.framing ?? [];
+    point.set(0,0,0);
+    let total=0;
+    for (const [node,weight] of framing) {
+      const bounds=rigBounds.setFromObject(node);
+      if (bounds.isEmpty()) continue;
+      point.addScaledVector(bounds.getCenter(boundsCenter),weight);
+      total+=weight;
     }
-    return distance;
+    if (total) point.multiplyScalar(1/total);
+    else point.copy(assemblyCenter);
   }
 
-  function positionCamera(centered, zoom, index, delta) {
-    yaw = THREE.MathUtils.damp(yaw, (orbitByChapter[index] ?? 0) * zoom, 5.8, delta);
-    pitch = THREE.MathUtils.damp(pitch, THREE.MathUtils.lerp(.36, pitchByChapter[index] ?? .46, zoom), 5.8, delta);
-    outward.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    rigBounds.setFromObject(drone.rig).getCenter(aim).multiplyScalar(centered);
-    camera.fov = THREE.MathUtils.lerp(34, 29, zoom);
-    const desiredHeight = THREE.MathUtils.lerp(.55, .75, zoom);
-    const distance = centered > 0 ? THREE.MathUtils.lerp(6.05, fittedDistance(desiredHeight), centered) : 6.05;
+  function positionCamera(centered,progress,index) {
+    const mix=THREE.MathUtils.lerp;
+    rigBounds.setFromObject(drone.rig).getCenter(assemblyCenter);
+    const entry=smooth(progress/chapterStart);
+    let yaw=0, pitch=mix(.36,.46,entry), distance=mix(homeDistance,entryDistance,entry), fov=mix(34,31,entry);
+    aim.copy(assemblyCenter).multiplyScalar(centered);
+
+    if (index>=0) {
+      const shot=cameraShots[index];
+      const previousShot=cameraShots[index-1];
+      const phase=clamp((progress-chapterStart-index*chapterSpan)/chapterSpan);
+      const pan=smooth(phase/.56);
+      const dolly=smooth((phase-.16)/.84);
+      const fromYaw=previousShot?previousShot.yaw+.10:0;
+      const fromPitch=previousShot?previousShot.pitch+.035:.46;
+      if (previousShot) chapterPoint(index-1,previousAim);
+      else previousAim.copy(assemblyCenter);
+      chapterPoint(index,nextAim);
+      aim.lerpVectors(previousAim,nextAim,pan);
+      distance=mix(previousShot?.to??entryDistance,mix(shot.from,shot.to,dolly),pan);
+      yaw=mix(fromYaw,shot.yaw+.10*dolly,pan);
+      pitch=mix(fromPitch,shot.pitch+.035*dolly,pan);
+      fov=mix(previousShot?.fov??31,shot.fov,pan);
+    } else if (progress>=chapterEnd) {
+      const last=cameraShots.length-1;
+      const shot=cameraShots[last];
+      const exit=between(progress,chapterEnd,1);
+      chapterPoint(last,previousAim);
+      aim.lerpVectors(previousAim,assemblyCenter,exit);
+      distance=mix(shot.to,homeDistance,exit);
+      yaw=mix(shot.yaw+.10,0,exit);
+      pitch=mix(shot.pitch+.035,.36,exit);
+      fov=mix(shot.fov,34,exit);
+    }
+
+    outward.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+    camera.fov=fov;
     camera.position.copy(aim).addScaledVector(outward, distance);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
   }
 
-  function shade(focus, aboutDim) {
-    for (const {live, system, color, emission, strength, isLed} of drone.materials) {
-      const active = focus && system === focus;
-      const hovered = hoverSystem && system === hoverSystem;
-      const dim = focus && !active && !hovered ? .59 : 1;
-      live.color.copy(color).multiplyScalar(dim * aboutDim);
+  function shade(focus,aboutDim,time) {
+    for (const {live,system,focal,emission,strength,isLed} of drone.materials) {
+      const active=Boolean(focus&&system===focus&&focal);
+      const hovered=Boolean(hoverSystem&&system===hoverSystem&&focal);
+      const dim=focus&&!active&&!hovered?.69:1;
+      live.envMapIntensity=.92*dim*aboutDim;
       live.emissive.copy(emission);
       if (isLed) {
-        live.emissiveIntensity = strength * dim * aboutDim;
+        live.emissiveIntensity=strength*dim*aboutDim;
+      } else if (active||hovered) {
+        live.emissive.copy(highlight);
+        live.emissiveIntensity=active?.28+.02*Math.sin(time*2.15):.14;
       } else {
-        if (active || hovered) {
-          live.color.lerp(highlight, hovered ? .19 : .075);
-          live.emissive.lerp(highlight, hovered ? .50 : .39);
-        }
-        live.emissiveIntensity = hovered ? .53 : active ? .32 : 1;
+        live.emissiveIntensity=strength;
       }
     }
   }
@@ -375,14 +391,14 @@ export async function mountViewer(enabled = () => true) {
     const delta = Math.min(.05, Math.max(0, previous === undefined ? 1 / 60 : time - previous));
     previous = time;
     const height = view.height;
-    const y = tracker.progress * layout.total;
+    const y = window.scrollY - stagePin.start;
+    const progress=clamp(inspectionState.progress);
     const centeredAt = layout.about + layout.aboutHeight * .28;
-    const centered = between(y, layout.about - height * .72, centeredAt);
-    const exploded = between(y, centeredAt, layout.steps[0] + height * .11);
-    const closing = between(y, layout.closing - height * .22, layout.total);
-    const spread = exploded * (1 - closing);
-    const zoom = between(y, layout.systems - height * .56, layout.steps[0] + height * .01) * (1 - closing);
-    const index = systemAt(y, height);
+    const centered = progress>0?1:between(y, layout.about - height * .72, centeredAt);
+    const entry=smooth(progress/chapterStart);
+    const exit=between(progress,chapterEnd,1);
+    const spread=entry*(1-exit);
+    const index=systemAt(progress);
     if (index !== activeIndex) {
       activeIndex = index;
       scheduleCard(index);
@@ -403,7 +419,7 @@ export async function mountViewer(enabled = () => true) {
       }
     }
     drone.rig.updateMatrixWorld(true);
-    positionCamera(centered, zoom, index, delta);
+    positionCamera(centered,progress,index);
 
     if (pointerDirty || (pointerCandidate && time - hoveringAt > .075)) {
       hoverSystem = pointerCandidate ? pick(pointerCandidate) : undefined;
@@ -412,7 +428,7 @@ export async function mountViewer(enabled = () => true) {
       hoveringAt = time;
     }
     const focus = index < 0 ? undefined : steps[shownIndex < 0 ? index : shownIndex].dataset.system;
-    shade(focus, 1 - centered * .22 * (1 - exploded));
+    shade(focus, 1 - centered * .22 * (1 - entry), time);
     updateLeader();
     renderer.render(scene, camera);
   }
@@ -422,6 +438,7 @@ export async function mountViewer(enabled = () => true) {
   sequence.addEventListener('click', onClick);
   gsap.ticker.add(draw);
   ScrollTrigger.refresh();
+  draw(gsap.ticker.time||0);
 
   function unmount() {
     if (disposed) return;
@@ -429,8 +446,9 @@ export async function mountViewer(enabled = () => true) {
     window.clearTimeout(contextTimeout);
     cardTween?.kill();
     gsap.ticker.remove(draw);
-    tween.scrollTrigger?.kill();
-    tween.kill();
+    inspection.scrollTrigger?.kill();
+    inspection.kill();
+    stagePin.kill();
     observer.disconnect();
     sequence.removeEventListener('pointermove', onPointer);
     sequence.removeEventListener('pointerleave', onLeave);

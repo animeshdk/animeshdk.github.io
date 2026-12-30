@@ -9,13 +9,6 @@ export const focusGroups = {
   wave: ['Landing_Gear_Tubes','Landing_Gear_Joints','Landing_Gear_Feet']
 };
 const systemByGroup = new Map(Object.entries(focusGroups).flatMap(([system,names]) => names.map(name => [name,system])));
-const leaderGroups = {
-  chassis: 'Body_Top_Shell',
-  vibration: 'Motor_bell',
-  rotor: 'Props_15in',
-  composite: 'Smart_Batteries',
-  wave: 'Landing_Gear_Tubes'
-};
 const secondaryGroups = ['Sensor_Windows','Arm_Hinges','Arm_Lock_Knobs','Arm_Hinge_Pins','Nav_LED_Front','Nav_LED_Rear',
   'Gimbal_Damper_Plates','Gimbal_Dampers','Gimbal_Motors','Gimbal_Accent','Gimbal_Arms','Camera_Head','Camera_Faceplate',
   'Camera_Lens_Barrels','Camera_Glass','GNSS_Mast','GNSS_Antenna'];
@@ -227,8 +220,10 @@ export async function loadDrone() {
   }
 
   const rig = new THREE.Group();
+  const orientation = new THREE.Group();
   const assembly = new THREE.Group();
-  rig.add(assembly);
+  rig.add(orientation);
+  orientation.add(assembly);
   assembly.add(model);
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
@@ -242,34 +237,79 @@ export async function loadDrone() {
   const parts = [];
   // GLTFLoader makes duplicate node names unique. Its userData retains the original CAD names.
   const groups = new Map(root.children.map(group=>[group.userData.name??group.name,group]));
-  const targets = new Map(Object.entries(leaderGroups).map(([system,name])=>[system,groups.get(name)]));
+  const centerOf=(node)=>new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
+  const housing=groups.get('Camera_Head');
+  if (housing) {
+    // Level the original CAD heading against the camera housing, so +Z is forward and +X is camera-right.
+    const nose=centerOf(housing).sub(centerOf(root));
+    const heading=Math.abs(nose.x)>Math.abs(nose.z)?Math.sign(nose.x)*Math.PI/2:nose.z<0?Math.PI:0;
+    orientation.rotation.y=-heading;
+    rig.updateMatrixWorld(true);
+  }
+
+  function meshesOf(name) {
+    const meshes=[];
+    groups.get(name)?.traverse(node=>{if(node.isMesh)meshes.push(node);});
+    return meshes;
+  }
+  const hubs=meshesOf('Motor_base').map(centerOf);
+  const frontRight=hubs.length?hubs.reduce((a,b)=>b.x+b.z>a.x+a.z?b:a):new THREE.Vector3(1,0,1);
+  const horizontalDistance=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
+  const closest=(name,point=frontRight)=>{
+    let best, distance=Infinity;
+    for (const mesh of meshesOf(name)) {
+      const candidate=horizontalDistance(centerOf(mesh),point);
+      if (candidate<distance) {best=mesh;distance=candidate;}
+    }
+    return best;
+  };
+  const bell=closest('Motor_bell');
+  const propeller=closest('Props_15in');
+  const battery=closest('Smart_Batteries');
+  const tube=closest('Landing_Gear_Tubes');
+  const makeTarget=(anchor, framing)=>({anchor,framing:framing.filter(([node])=>node)});
+  const targets=new Map([
+    ['chassis',makeTarget(groups.get('Body_Top_Shell'),[[groups.get('Body_Top_Shell'),.62],[groups.get('Body_Bottom_Shell'),.38]])],
+    ['vibration',makeTarget(bell,[[bell,.62],[closest('Arm_Tubes_Carbon'),.18],[closest('Motor_windings'),.20]])],
+    ['rotor',makeTarget(propeller,[[propeller,1]])],
+    ['composite',makeTarget(battery,[[battery,.76],[groups.get('Smart_Batteries'),.24]])],
+    ['wave',makeTarget(tube,[[tube,.63],[closest('Landing_Gear_Joints'),.37]])]
+  ]);
+  const focalMeshes=new Set([...targets.values()].flatMap(target=>target.framing.map(([node])=>node)));
+  const batteryX=battery?centerOf(battery).x:0;
+
+  function isFocalPart(system,name,mesh,center) {
+    if (focalMeshes.has(mesh)) return true;
+    if (system==='chassis') return name.startsWith('Body_');
+    if (system==='composite') return Math.sign(center.x)===Math.sign(batteryX);
+    if (!system||!hubs.length) return false;
+    const nearest=hubs.reduce((best,hub)=>horizontalDistance(hub,center)<horizontalDistance(best,center)?hub:best);
+    return nearest===frontRight;
+  }
   const weave=wovenCarbon();
   const materials=new Map();
   const discardedMaterials=new Set();
   const discardedGeometries=new Set();
   const geometries=new Set();
-  function materialFor(name,system) {
+  function materialFor(name,system,focal) {
     const profile=surfaceByGroup.get(name)??'graphite';
-    const key=profile+' '+(system??'');
+    const key=profile+' '+(system??'')+' '+focal;
     if (!materials.has(key)) {
       const live=new THREE.MeshPhysicalMaterial(surfaces[profile]);
       live.name=profile+' aerospace finish';
       if (profile==='carbon') live.map=weave;
-      materials.set(key,{live,system,color:live.color.clone(),emission:live.emissive.clone(),strength:live.emissiveIntensity,isLed:profile==='lime'||profile==='red'});
+      materials.set(key,{live,system,focal,emission:live.emissive.clone(),strength:live.emissiveIntensity,isLed:profile==='lime'||profile==='red'});
     }
     return materials.get(key).live;
   }
-  const hubs = [];
-  groups.get('Motor_base')?.traverse(node => {
-    if (node.isMesh) hubs.push(new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3()));
-  });
   const inverse = new THREE.Matrix3();
   const tempQuat = new THREE.Quaternion();
   for (const [name,group] of groups) {
     const system = systemByGroup.get(name);
     group.traverse(mesh => {
       if (!mesh.isMesh) return;
-      const center = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+      const center = centerOf(mesh);
+      const focal = isFocalPart(system,name,mesh,center);
       const home = mesh.position.clone();
       const offset = explosionOffset(name,center,max,hubs).multiplyScalar(.55);
       offset.applyMatrix3(inverse.setFromMatrix4(mesh.parent.matrixWorld).invert());
@@ -299,7 +339,7 @@ export async function loadDrone() {
       }
 
       for (const old of [].concat(mesh.material)) discardedMaterials.add(old);
-      mesh.material=materialFor(name,system);
+      mesh.material=materialFor(name,system,focal);
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       geometries.add(mesh.geometry);
       mesh.userData.system = system;
