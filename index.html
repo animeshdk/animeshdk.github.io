@@ -35,89 +35,88 @@
     <strong class="intro-mark">AK</strong>
     <span class="intro-name">Animesh D. Kulkarni</span>
   </div>
-  <header class="header frame">
-    <a class="brand" href="./" aria-label="Animesh D. Kulkarni, home"><span>AK</span><span>Animesh D. Kulkarni</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#exploded-view">Systems</a>
-      <a href="#skills">Skills</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
   <main id="main">
     <div class="sequence" id="sequence">
-      <div class="stage" id="stage" aria-hidden="true" hidden>
-        <canvas id="drone-canvas"></canvas>
-        <svg class="leader" id="leader" preserveAspectRatio="none"><path></path><circle r="4"></circle></svg>
-      </div>
-      <section class="hero frame" aria-labelledby="hero-heading">
-        <div class="hero-copy">
-          <p class="eyebrow">Structural dynamics &amp; CAE</p>
-          <h1 id="hero-heading" tabindex="-1">Hi, I’m<br>Animesh<span>.</span></h1>
-          <p class="hero-description">Aerospace structural dynamics and CAE engineer. M.S. in Aerospace Engineering at Virginia Tech · 3.77 GPA.</p>
-          <div class="actions"><a class="button" href="#about">Explore systems <span aria-hidden="true">↓</span></a><a class="secondary" href="./assets/Resume_Animesh_Kulkarni.pdf" download>Download résumé</a></div>
-        </div>
-        <div class="hero-fallback" aria-hidden="true">
-          <svg viewBox="0 0 640 450"><use href="./assets/drone-outline.svg#drone"/></svg>
-        </div>
-      </section>
-      <section class="about frame" id="about" aria-labelledby="about-title">
-        <div class="about-copy">
-          <p class="eyebrow">01 // About me</p>
-          <h2 id="about-title">I study how structures respond to dynamic loads.</h2>
-          <p>I specialize in structural dynamics, finite element analysis, and computational mechanics. My work includes automated transient Lamb-wave simulation at Virginia Tech and multirotor design work focused on mass and resonance at SIRIUS Cleantech.</p>
-          <ul class="stats" aria-label="Engineering highlights"><li>Virginia Tech · 3.77 GPA</li><li>Structural dynamics &amp; CAE</li><li>Abaqus · ANSYS · Python · MATLAB</li></ul>
-        </div>
-      </section>
-      <section id="exploded-view" class="systems" aria-labelledby="systems-title">
-        <header class="systems-heading frame">
-          <p class="eyebrow">02 // Selected engineering work</p>
-          <h2 id="systems-title">Explore the systems</h2>
-          <p>Each highlighted drone component leads to a case study.</p>
+      <div class="stage" id="stage">
+        <header class="header frame" role="banner">
+          <a class="brand" href="./" aria-label="Animesh D. Kulkarni, home"><span>AK</span><span>Animesh D. Kulkarni</span></a>
+          <nav aria-label="Main navigation">
+            <a href="#exploded-view">Systems</a>
+            <a href="#skills">Skills</a>
+            <a href="#contact">Contact</a>
+          </nav>
         </header>
-        <div class="system-steps">
-          <article class="system-step frame" data-system="chassis">
-            <div class="system-card">
-              <p class="eyebrow">Frame &amp; chassis</p><h3>Multirotor topology optimization</h3>
-              <p>Reduced chassis and landing gear design mass with topology optimization and a material substitution.</p>
-              <p class="metric">32% <small>design mass reduction</small></p>
-              <a class="card-link" href="./projects/chassis-topology.html">View details <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-          <article class="system-step frame" data-system="vibration">
-            <div class="system-card">
-              <p class="eyebrow">Arm &amp; BLDC motor assembly</p><h3>Vibration and resonance analysis</h3>
-              <p>Checked structural response under peak torque and compared natural frequencies with motor harmonics.</p>
-              <p class="metric">&gt; 1.5 <small>factor of safety</small></p>
-              <a class="card-link" href="./projects/vibration-analysis.html">View details <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-          <article class="system-step frame" data-system="rotor">
-            <div class="system-card">
-              <p class="eyebrow">Propellers &amp; high-speed rotor</p><h3>Dynamic rotor stress</h3>
-              <p>Evaluated geometry and material choices for a rotor under severe rotational loading.</p>
-              <p class="metric">ICCET 2023 <small>conference publication</small></p>
-              <a class="card-link" href="./projects/rotor-stress.html">View details <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-          <article class="system-step frame" data-system="composite">
-            <div class="system-card">
-              <p class="eyebrow">Battery &amp; core module</p><h3>Composite FEM and PZT actuation</h3>
-              <p>Built a MATLAB finite element solver for laminated plates with piezoelectric actuation.</p>
-              <p class="metric">&lt; 2.4% <small>error across primary flexural modes</small></p>
-              <a class="card-link" href="./projects/composite-fem.html">View details <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-          <article class="system-step frame" data-system="wave">
-            <div class="system-card">
-              <p class="eyebrow">Landing gear &amp; structural beams</p><h3>Guided-wave structural dynamics</h3>
-              <p>Automated Abaqus/Explicit simulations to quantify Lamb-wave energy at aluminum-beam thickness transitions.</p>
-              <p class="metric">9 alignments <small>and 11 thickness ratios studied</small></p>
-              <a class="card-link" href="./projects/guided-wave.html">View details <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-        </div>
-      </section>
-      <div class="reassemble" id="reassemble" aria-hidden="true"></div>
+        <canvas id="drone-canvas" aria-hidden="true" hidden></canvas>
+        <svg class="leader" id="leader" preserveAspectRatio="none" aria-hidden="true" hidden><path></path><circle r="4"></circle></svg>
+        <section class="hero frame" aria-labelledby="hero-heading">
+          <div class="hero-copy">
+            <p class="eyebrow">Structural dynamics &amp; CAE</p>
+            <h1 id="hero-heading" tabindex="-1">Hi, I’m<br>Animesh<span>.</span></h1>
+            <p class="hero-description">Aerospace structural dynamics and CAE engineer. M.S. in Aerospace Engineering at Virginia Tech · 3.77 GPA.</p>
+            <div class="actions"><a class="button" href="#about">Explore systems <span aria-hidden="true">↓</span></a><a class="secondary" href="./assets/Resume_Animesh_Kulkarni.pdf" download>Download résumé</a></div>
+          </div>
+          <div class="hero-fallback" aria-hidden="true">
+            <svg viewBox="0 0 640 450"><use href="./assets/drone-outline.svg#drone"/></svg>
+          </div>
+        </section>
+        <section class="about frame" id="about" aria-labelledby="about-title">
+          <div class="about-copy">
+            <p class="eyebrow">01 // About me</p>
+            <h2 id="about-title">I study how structures respond to dynamic loads.</h2>
+            <p>I specialize in structural dynamics, finite element analysis, and computational mechanics. My work includes automated transient Lamb-wave simulation at Virginia Tech and multirotor design work focused on mass and resonance at SIRIUS Cleantech.</p>
+            <ul class="stats" aria-label="Engineering highlights"><li>Virginia Tech · 3.77 GPA</li><li>Structural dynamics &amp; CAE</li><li>Abaqus · ANSYS · Python · MATLAB</li></ul>
+          </div>
+        </section>
+        <section id="exploded-view" class="systems" aria-labelledby="systems-title">
+          <header class="systems-heading frame">
+            <p class="eyebrow">02 // Selected engineering work</p>
+            <h2 id="systems-title">Explore the systems</h2>
+            <p>Each highlighted drone component leads to a case study.</p>
+          </header>
+          <div class="system-steps">
+            <article class="system-step frame" data-system="chassis">
+              <div class="system-card">
+                <p class="eyebrow">Frame &amp; chassis</p><h3>Multirotor topology optimization</h3>
+                <p>Reduced chassis and landing gear design mass with topology optimization and a material substitution.</p>
+                <p class="metric">32% <small>design mass reduction</small></p>
+                <a class="card-link" href="./projects/chassis-topology.html">View details <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="system-step frame" data-system="vibration">
+              <div class="system-card">
+                <p class="eyebrow">Arm &amp; BLDC motor assembly</p><h3>Vibration and resonance analysis</h3>
+                <p>Checked structural response under peak torque and compared natural frequencies with motor harmonics.</p>
+                <p class="metric">&gt; 1.5 <small>factor of safety</small></p>
+                <a class="card-link" href="./projects/vibration-analysis.html">View details <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="system-step frame" data-system="rotor">
+              <div class="system-card">
+                <p class="eyebrow">Propellers &amp; high-speed rotor</p><h3>Dynamic rotor stress</h3>
+                <p>Evaluated geometry and material choices for a rotor under severe rotational loading.</p>
+                <p class="metric">ICCET 2023 <small>conference publication</small></p>
+                <a class="card-link" href="./projects/rotor-stress.html">View details <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="system-step frame" data-system="composite">
+              <div class="system-card">
+                <p class="eyebrow">Battery &amp; core module</p><h3>Composite FEM and PZT actuation</h3>
+                <p>Built a MATLAB finite element solver for laminated plates with piezoelectric actuation.</p>
+                <p class="metric">&lt; 2.4% <small>error across primary flexural modes</small></p>
+                <a class="card-link" href="./projects/composite-fem.html">View details <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="system-step frame" data-system="wave">
+              <div class="system-card">
+                <p class="eyebrow">Landing gear &amp; structural beams</p><h3>Guided-wave structural dynamics</h3>
+                <p>Automated Abaqus/Explicit simulations to quantify Lamb-wave energy at aluminum-beam thickness transitions.</p>
+                <p class="metric">9 alignments <small>and 11 thickness ratios studied</small></p>
+                <a class="card-link" href="./projects/guided-wave.html">View details <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
     </div>
     <section id="skills" class="closing frame" aria-labelledby="skills-title">
       <p class="eyebrow">03 // Technical skills</p><h2 id="skills-title">Tools and methods</h2>
