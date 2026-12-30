@@ -9,6 +9,13 @@ export const focusGroups = {
   wave: ['Landing_Gear_Tubes','Landing_Gear_Joints','Landing_Gear_Feet']
 };
 const systemByGroup = new Map(Object.entries(focusGroups).flatMap(([system,names]) => names.map(name => [name,system])));
+const leaderGroups = {
+  chassis: 'Body_Top_Shell',
+  vibration: 'Motor_bell',
+  rotor: 'Props_15in',
+  composite: 'Smart_Batteries',
+  wave: 'Landing_Gear_Tubes'
+};
 const secondaryGroups = ['Sensor_Windows','Arm_Hinges','Arm_Lock_Knobs','Arm_Hinge_Pins','Nav_LED_Front','Nav_LED_Rear',
   'Gimbal_Damper_Plates','Gimbal_Dampers','Gimbal_Motors','Gimbal_Accent','Gimbal_Arms','Camera_Head','Camera_Faceplate',
   'Camera_Lens_Barrels','Camera_Glass','GNSS_Mast','GNSS_Antenna'];
@@ -102,11 +109,76 @@ function makeFallback() {
   return root;
 }
 
-function familyOf(mesh) {
-  for (let node = mesh; node; node = node.parent) {
-    if (systemByGroup.has(node.name) || secondaryGroups.includes(node.name)) return node.name;
+const surfaces = {
+  composite: {color:0x1b1e23,roughness:.42,metalness:.25,clearcoat:.3,clearcoatRoughness:.39},
+  carbon: {color:0xffffff,roughness:.32,metalness:.18,clearcoat:.65,clearcoatRoughness:.27},
+  gunmetal: {color:0x4c525c,roughness:.22,metalness:.9,anisotropy:.48},
+  copper: {color:0xc47135,roughness:.25,metalness:.92},
+  glass: {color:0x05070a,roughness:.05,metalness:0,clearcoat:1,clearcoatRoughness:.05,ior:1.5},
+  lime: {color:0x718c27,roughness:.25,metalness:0,emissive:0xc8ff4d,emissiveIntensity:2.15},
+  red: {color:0x971e19,roughness:.24,metalness:0,emissive:0xff3b30,emissiveIntensity:2.15},
+  graphite: {color:0x2c3138,roughness:.49,metalness:.34,clearcoat:.21,clearcoatRoughness:.43}
+};
+const surfaceByGroup = new Map([
+  ...['Body_Top_Shell','Body_Bottom_Shell','Smart_Batteries','Camera_Head'].map(name=>[name,'composite']),
+  ...['Arm_Tubes_Carbon','Landing_Gear_Tubes','Props_15in'].map(name=>[name,'carbon']),
+  ...['Motor_bell','Motor_base','Motor_shaft','Prop_Nuts','Arm_Hinges','Arm_Lock_Knobs','Landing_Gear_Joints',
+    'Motor_stator','Motor_magnets','Arm_Hinge_Pins','Camera_Lens_Barrels'].map(name=>[name,'gunmetal']),
+  ['Motor_windings','copper'],['Camera_Glass','glass'],['Sensor_Windows','glass'],
+  ['Nav_LED_Front','lime'],['Battery_LEDs','lime'],['Nav_LED_Rear','red']
+]);
+
+function wovenCarbon() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const tile = 16;
+  ctx.fillStyle = '#141619';
+  ctx.fillRect(0,0,128,128);
+  for (let row=0; row<8; row++) {
+    for (let col=0; col<8; col++) {
+      const x=col*tile, y=row*tile;
+      const vertical = (row+col)%4<2;
+      const shade = vertical ? ctx.createLinearGradient(x,y,x+tile,y) : ctx.createLinearGradient(x,y,x,y+tile);
+      shade.addColorStop(0,'#111316');
+      shade.addColorStop(.19,vertical?'#30353a':'#24282d');
+      shade.addColorStop(.63,vertical?'#252a2e':'#1c2024');
+      shade.addColorStop(1,'#141619');
+      ctx.fillStyle=shade;
+      ctx.fillRect(x,y,tile,tile);
+      ctx.fillStyle='#c4d0da15';
+      for (let fiber=2; fiber<tile; fiber+=3) {
+        if (vertical) ctx.fillRect(x+fiber,y,1,tile);
+        else ctx.fillRect(x,y+fiber,tile,1);
+      }
+    }
   }
-  return '';
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.name='Woven charcoal carbon fiber';
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  return texture;
+}
+
+function mapSurfaceUVs(mesh) {
+  const geometry=mesh.geometry;
+  geometry.computeBoundingBox();
+  const bounds=geometry.boundingBox;
+  const scale=mesh.getWorldScale(new THREE.Vector3()).toArray();
+  const extents=bounds.getSize(new THREE.Vector3()).toArray();
+  const [u,v]=[0,1,2].sort((a,b)=>extents[b]*scale[b]-extents[a]*scale[a]);
+  const min=bounds.min.toArray();
+  const position=geometry.attributes.position;
+  const accessors=[position.getX,position.getY,position.getZ];
+  const readU=accessors[u].bind(position);
+  const readV=accessors[v].bind(position);
+  const uv=new Float32Array(position.count*2);
+  // A carbon tile contains eight bundles. Use world scale for a consistent visible weave pitch.
+  for (let i=0;i<position.count;i++) {
+    uv[2*i]=(readU(i)-min[u])*scale[u]*6;
+    uv[2*i+1]=(readV(i)-min[v])*scale[v]*6;
+  }
+  geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
 }
 
 function explosionOffset(name, center, max, hubs) {
@@ -140,15 +212,17 @@ function explosionOffset(name, center, max, hubs) {
 
 export async function loadDrone() {
   const url = new URL('../assets/drone.glb',import.meta.url);
-  let model, modelSource = 'cad';
+  let model, root, modelSource = 'cad';
   try {
     const response = await fetch(url,{signal:AbortSignal.timeout(12500)});
     if (!response.ok) throw new Error('Model unavailable');
     const data = await response.arrayBuffer();
     model = (await new GLTFLoader().parseAsync(data,new URL('./',url).href)).scene;
-    if (!model.getObjectByName('Inspection_Quadcopter_700')) throw new Error('Assembly root missing');
+    root=model.getObjectByName('Inspection_Quadcopter_700');
+    if (!root) throw new Error('Assembly root missing');
   } catch {
     model = makeFallback();
+    root = model;
     modelSource = 'procedural';
   }
 
@@ -166,52 +240,83 @@ export async function loadDrone() {
   rig.updateMatrixWorld(true);
 
   const parts = [];
-  const bySystem = new Map(Object.keys(focusGroups).map(system=>[system,[]]));
+  // GLTFLoader makes duplicate node names unique. Its userData retains the original CAD names.
+  const groups = new Map(root.children.map(group=>[group.userData.name??group.name,group]));
+  const targets = new Map(Object.entries(leaderGroups).map(([system,name])=>[system,groups.get(name)]));
+  const weave=wovenCarbon();
+  const materials=new Map();
+  const discardedMaterials=new Set();
+  const discardedGeometries=new Set();
+  const geometries=new Set();
+  function materialFor(name,system) {
+    const profile=surfaceByGroup.get(name)??'graphite';
+    const key=profile+' '+(system??'');
+    if (!materials.has(key)) {
+      const live=new THREE.MeshPhysicalMaterial(surfaces[profile]);
+      live.name=profile+' aerospace finish';
+      if (profile==='carbon') live.map=weave;
+      materials.set(key,{live,system,color:live.color.clone(),emission:live.emissive.clone(),strength:live.emissiveIntensity,isLed:profile==='lime'||profile==='red'});
+    }
+    return materials.get(key).live;
+  }
   const hubs = [];
-  model.getObjectByName('Motor_base')?.traverse(node => {
+  groups.get('Motor_base')?.traverse(node => {
     if (node.isMesh) hubs.push(new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3()));
   });
   const inverse = new THREE.Matrix3();
   const tempQuat = new THREE.Quaternion();
-  model.traverse(mesh => {
-    if (!mesh.isMesh) return;
-    const name = familyOf(mesh);
+  for (const [name,group] of groups) {
     const system = systemByGroup.get(name);
-    const center = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
-    const home = mesh.position.clone();
-    const offset = explosionOffset(name,center,max,hubs);
-    offset.applyMatrix3(inverse.setFromMatrix4(mesh.parent.matrixWorld).invert());
+    group.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const center = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+      const home = mesh.position.clone();
+      const offset = explosionOffset(name,center,max,hubs).multiplyScalar(.55);
+      offset.applyMatrix3(inverse.setFromMatrix4(mesh.parent.matrixWorld).invert());
 
-    let spin = null;
-    if (system === 'rotor') {
-      mesh.geometry.computeBoundingBox();
-      const hub = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
-      // CAD meshes carry their offsets in vertex space; translate each hub to its own local origin.
-      mesh.geometry = mesh.geometry.clone().translate(-hub.x,-hub.y,-hub.z);
-      home.add(hub.multiply(mesh.scale).applyQuaternion(mesh.quaternion));
-      mesh.position.copy(home);
-      mesh.getWorldQuaternion(tempQuat);
-      spin = {
-        axis: new THREE.Vector3(0,1,0).applyQuaternion(tempQuat.invert()),
-        home: mesh.quaternion.clone(),
-        direction: center.x*center.z < 0 ? -1 : 1
-      };
-    }
+      const profile=surfaceByGroup.get(name);
+      const needsUV=(profile==='carbon'||profile==='gunmetal')&&!mesh.geometry.hasAttribute('uv');
+      if (needsUV||system==='rotor') {
+        discardedGeometries.add(mesh.geometry);
+        mesh.geometry=mesh.geometry.clone();
+      }
+      if (needsUV) mapSurfaceUVs(mesh);
 
-    const originals = Array.isArray(mesh.material)?mesh.material:[mesh.material];
-    const materials = originals.map(material => {
-      const live = material.clone();
-      return {live, color:live.color?.clone(), emission:live.emissive?.clone(), strength:live.emissiveIntensity??1};
+      let spin = null;
+      if (system === 'rotor') {
+        mesh.geometry.computeBoundingBox();
+        const hub = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
+        // CAD meshes carry their offsets in vertex space; translate each hub to its own local origin.
+        mesh.geometry.translate(-hub.x,-hub.y,-hub.z);
+        home.add(hub.multiply(mesh.scale).applyQuaternion(mesh.quaternion));
+        mesh.position.copy(home);
+        mesh.getWorldQuaternion(tempQuat);
+        spin = {
+          axis: new THREE.Vector3(0,1,0).applyQuaternion(tempQuat.invert()),
+          home: mesh.quaternion.clone(),
+          direction: center.x*center.z < 0 ? -1 : 1
+        };
+      }
+
+      for (const old of [].concat(mesh.material)) discardedMaterials.add(old);
+      mesh.material=materialFor(name,system);
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      geometries.add(mesh.geometry);
+      mesh.userData.system = system;
+      parts.push({mesh,home,offset,spin});
     });
-    mesh.material = Array.isArray(mesh.material)?materials.map(m=>m.live):materials[0].live;
-    mesh.updateMatrixWorld(true);
-    const anchor = mesh.worldToLocal(center.clone());
-    const part = {mesh, home, offset, spin, materials, system, anchor};
-    mesh.userData.system = system;
-    if (system) bySystem.get(system).push(part);
-    parts.push(part);
-  });
+  }
 
-  return {rig,parts,bySystem,modelSource};
+  for (const old of discardedMaterials) old.dispose();
+  for (const old of discardedGeometries) if (!geometries.has(old)) old.dispose();
+
+  return {
+    rig,parts,targets,weave,modelSource,materials:[...materials.values()],
+    dispose() {
+      for (const geometry of geometries) geometry.dispose();
+      for (const {live} of materials.values()) live.dispose();
+      weave.dispose();
+    }
+  };
 }
 
