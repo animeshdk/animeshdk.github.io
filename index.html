@@ -1,145 +1,191 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <script>
-    (()=>{
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      if (window.location.hash) {
-        history.replaceState(history.state, '', window.location.pathname + window.location.search);
-      }
-      window.scrollTo(0, 0);
-      const page=document.documentElement;
-      page.classList.add('intro-pending');
-      if(matchMedia('(min-width:54rem) and (prefers-reduced-motion:no-preference)').matches) page.dataset.viewerState='loading';
-      // Empty the overlay even if the entry module fails to load.
-      setTimeout(()=>{
-        if(!page.classList.contains('intro-pending')) return;
-        page.classList.remove('intro-pending');
-        if(page.dataset.viewerState==='loading') page.dataset.viewerState='static';
-      },6000);
-    })();
-  </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141414">
-  <meta name="description" content="Animesh D. Kulkarni’s engineering portfolio in structural dynamics, simulation, and CAE.">
-  <title>Animesh D. Kulkarni | Structural Dynamics &amp; CAE</title>
-  <link rel="icon" href="./assets/ak.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/site.css">
-  <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","gsap":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js","gsap/ScrollTrigger":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"}}
-  </script>
-  <script type="module" src="./js/main.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>animesh — aerospace structural dynamics &amp; cae</title>
+<meta name="description" content="Engineering projects, structural dynamics research, and publications by Animesh D. Kulkarni.">
+<link rel="stylesheet" href="./css/fonts.css">
+<link rel="stylesheet" href="./css/depot.css">
+<link rel="stylesheet" href="./css/shelf.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-  <a class="skip" href="#hero-heading">Skip to content</a>
-  <div class="intro" id="intro" aria-hidden="true">
-    <strong class="intro-mark">AK</strong>
-    <span class="intro-name">Animesh D. Kulkarni</span>
+<main>
+<section class="stage" id="stage" aria-labelledby="depot-title">
+  <h1 class="sr" id="depot-title">Animesh’s Depot</h1>
+  <div class="word" aria-hidden="true"><span class="rv" id="word">PROJECTS</span></div>
+  <canvas id="gl" aria-label="A pile of shipping containers. Each one opens a section of the portfolio."></canvas>
+
+  <header class="nav">
+    <a class="logo rv" href="./index.html">animesh</a>
+    <nav class="links rv" aria-label="Main">
+      <a href="#engineering-shelf">work</a><a href="#depot-about" data-depot-open="about">about</a><a href="#depot-process" data-depot-open="process">research</a><a href="#depot-hello" data-depot-open="hello">contact</a>
+    </nav>
+    <a class="talk rv" href="./assets/Resume_Animesh_Kulkarni.pdf">Resume ↗</a>
+  </header>
+
+  <div class="pill rv">PICK A CONTAINER ↓</div>
+  <div class="eyebrow rv">ANIMESH’S DEPOT · 7 CONTAINERS · VT AEROSPACE</div>
+
+  <div class="card" id="card" aria-live="polite" aria-hidden="true" inert></div>
+
+  <div class="sr" id="menu">
+    <!-- keyboard / screen reader access to the containers -->
   </div>
-  <main id="main">
-    <div class="sequence" id="sequence">
-      <div class="stage" id="stage">
-        <header class="header frame" role="banner">
-          <a class="brand" href="./" aria-label="Animesh D. Kulkarni, home"><span>AK</span><span>Animesh D. Kulkarni</span></a>
-          <nav aria-label="Main navigation">
-            <a href="#exploded-view">Systems</a>
-            <a href="#skills">Skills</a>
-            <a href="#contact">Contact</a>
-          </nav>
-        </header>
-        <canvas id="drone-canvas" aria-hidden="true" hidden></canvas>
-        <svg class="leader" id="leader" preserveAspectRatio="none" aria-hidden="true" hidden><path></path><circle r="4"></circle></svg>
-        <section class="hero frame" aria-labelledby="hero-heading">
-          <div class="hero-copy">
-            <p class="eyebrow">Structural dynamics &amp; CAE</p>
-            <h1 id="hero-heading" tabindex="-1">Hi, I’m<br>Animesh<span>.</span></h1>
-            <p class="hero-description">Aerospace structural dynamics and CAE engineer. M.S. in Aerospace Engineering at Virginia Tech · 3.77 GPA.</p>
-            <div class="actions"><a class="button" href="#about">Explore systems <span aria-hidden="true">↓</span></a><a class="secondary" href="./assets/Resume_Animesh_Kulkarni.pdf" download>Download résumé</a></div>
-          </div>
-          <div class="hero-fallback" aria-hidden="true">
-            <svg viewBox="0 0 640 450"><use href="./assets/drone-outline.svg#drone"/></svg>
-          </div>
-        </section>
-        <section class="about frame" id="about" aria-labelledby="about-title">
-          <div class="about-copy">
-            <p class="eyebrow">01 // About me</p>
-            <h2 id="about-title">I study how structures respond to dynamic loads.</h2>
-            <p>I specialize in structural dynamics, finite element analysis, and computational mechanics. My work includes automated transient Lamb-wave simulation at Virginia Tech and multirotor design work focused on mass and resonance at SIRIUS Cleantech.</p>
-            <ul class="stats" aria-label="Engineering highlights"><li>Virginia Tech · 3.77 GPA</li><li>Structural dynamics &amp; CAE</li><li>Abaqus · ANSYS · Python · MATLAB</li></ul>
-          </div>
-        </section>
-        <section id="exploded-view" class="systems" aria-labelledby="systems-title">
-          <header class="systems-heading frame">
-            <p class="eyebrow">02 // Selected engineering work</p>
-            <h2 id="systems-title">Explore the systems</h2>
-            <p>Each highlighted drone component leads to a case study.</p>
-          </header>
-          <div class="system-steps">
-            <article class="system-step frame" data-system="chassis">
-              <div class="system-card">
-                <p class="eyebrow">Frame &amp; chassis</p><h3>Multirotor topology optimization</h3>
-                <p>Reduced chassis and landing gear design mass with topology optimization and a material substitution.</p>
-                <p class="metric">32% <small>design mass reduction</small></p>
-                <a class="card-link" href="./projects/chassis-topology.html">View details <span aria-hidden="true">↗</span></a>
+  <div class="depot-fallback" aria-label="Depot containers">
+    <p>Aerospace Structural Dynamics &amp; CAE · Virginia Tech</p>
+    <details id="depot-about"><summary>About Me</summary><p>M.S. Aerospace Engineering student at Virginia Tech (GPA 3.77) specializing in structural dynamics, FEA, and computational mechanics.</p></details>
+    <details id="depot-do"><summary>What I Do</summary><p>Transient dynamics, modal and vibration FEA, topology optimization, and guided waves.</p></details>
+    <details id="depot-work"><summary>The Work</summary><p>See my engineering projects and publications on the <a href="#engineering-shelf">Engineering Shelf ↓</a>.</p></details>
+    <details id="depot-process"><summary>Research</summary><p>Abaqus/Explicit and Python for A0/S0 Lamb-wave mode conversion across 9 alignments and 11 thickness ratios.</p></details>
+    <details id="depot-kit"><summary>Tool Kit</summary><p>Abaqus, ANSYS Mechanical, HyperMesh, LS-DYNA, Python, MATLAB, SOLIDWORKS.</p></details>
+    <details id="depot-archive"><summary>Papers</summary><p><a href="./projects/publications.html">APS DFD 2025</a> and <a href="./projects/rotor-stress.html">ICCET 2023</a>.</p></details>
+    <details id="depot-hello"><summary>Say Hello</summary><p>Blacksburg, VA · <a href="mailto:animeshdk@vt.edu">animeshdk@vt.edu</a></p></details>
+  </div>
+</section>
+  <section class="engineering-shelf" id="engineering-shelf" aria-labelledby="shelf-title">
+    <div class="shelf-inner">
+      <header class="shelf-header">
+        <div>
+          <h2 class="shelf-heading" id="shelf-title">The Engineering <em>Shelf</em></h2>
+          <p id="shelf-instructions" class="shelf-intro">Pick a spine to open a case study. Use the arrow keys to browse and Esc to close.</p>
+        </div>
+        <button class="shelf-sound" type="button" aria-pressed="false">Sound: OFF</button>
+      </header>
+      <div class="shelf-display">
+        <div class="shelf-scroll" role="group" aria-label="Engineering case studies" aria-describedby="shelf-instructions">
+          <ul class="book-row">
+          <li class="volume" data-volume="chassis-topology" style="--spine-width:44px;--book-color:#1F2E5C;--height:0.97">
+            <button class="book-trigger" type="button" aria-label="Open Multirotor Topology" data-title="Multirotor Topology" aria-expanded="false" aria-controls="cover-chassis-topology"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">Multirotor Topology</strong><span class="spine-tag">SIRIUS Cleantech</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-chassis-topology" inert>
+                  <p class="cover-tag">SIRIUS Cleantech</p>
+                  <h3>Multirotor Topology</h3>
+                  <p class="cover-summary">32% mass reduction (7.4 kg → 5.0 kg) through density-based topology optimization and a switch from aluminum to CFRP.</p>
+                  <a class="cover-link" href="./projects/chassis-topology.html">Read Case Study →</a>
+                </article>
               </div>
-            </article>
-            <article class="system-step frame" data-system="vibration">
-              <div class="system-card">
-                <p class="eyebrow">Arm &amp; BLDC motor assembly</p><h3>Vibration and resonance analysis</h3>
-                <p>Checked structural response under peak torque and compared natural frequencies with motor harmonics.</p>
-                <p class="metric">&gt; 1.5 <small>factor of safety</small></p>
-                <a class="card-link" href="./projects/vibration-analysis.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </li>
+          <li class="volume" data-volume="vibration-analysis" style="--spine-width:40px;--book-color:#E0A93B;--height:0.93;--book-ink:#1A1D2B">
+            <button class="book-trigger" type="button" aria-label="Open Vibration &amp; Modal FEA" data-title="Vibration &amp; Modal FEA" aria-expanded="false" aria-controls="cover-vibration-analysis"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">Vibration &amp; Modal FEA</strong><span class="spine-tag">SIRIUS Cleantech</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-vibration-analysis" inert>
+                  <p class="cover-tag">SIRIUS Cleantech</p>
+                  <h3>Vibration &amp; Modal FEA</h3>
+                  <p class="cover-summary">Nonlinear static and modal FEA of motor-to-gearbox couplings under 130 N·m peak torque. FoS above 1.5, with resonance avoidance.</p>
+                  <a class="cover-link" href="./projects/vibration-analysis.html">Read Case Study →</a>
+                </article>
               </div>
-            </article>
-            <article class="system-step frame" data-system="rotor">
-              <div class="system-card">
-                <p class="eyebrow">Propellers &amp; high-speed rotor</p><h3>Dynamic rotor stress</h3>
-                <p>Evaluated geometry and material choices for a rotor under severe rotational loading.</p>
-                <p class="metric">ICCET 2023 <small>conference publication</small></p>
-                <a class="card-link" href="./projects/rotor-stress.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </li>
+          <li class="volume" data-volume="guided-wave" style="--spine-width:52px;--book-color:#1A1D2B;--height:1">
+            <button class="book-trigger" type="button" aria-label="Open Lamb-Wave Dynamics" data-title="Lamb-Wave Dynamics" aria-expanded="false" aria-controls="cover-guided-wave"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">Lamb-Wave Dynamics</strong><span class="spine-tag">Virginia Tech GRA</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-guided-wave" inert>
+                  <p class="cover-tag">Virginia Tech GRA</p>
+                  <h3>Lamb-Wave Dynamics</h3>
+                  <p class="cover-summary">Abaqus/Explicit and Python workflow using FFT and complex OLS modal separation across 9 alignments and 11 thickness ratios.</p>
+                  <a class="cover-link" href="./projects/guided-wave.html">Read Case Study →</a>
+                </article>
               </div>
-            </article>
-            <article class="system-step frame" data-system="composite">
-              <div class="system-card">
-                <p class="eyebrow">Battery &amp; core module</p><h3>Composite FEM and PZT actuation</h3>
-                <p>Built a MATLAB finite element solver for laminated plates with piezoelectric actuation.</p>
-                <p class="metric">&lt; 2.4% <small>error across primary flexural modes</small></p>
-                <a class="card-link" href="./projects/composite-fem.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </li>
+          <li class="volume" data-volume="composite-fem" style="--spine-width:46px;--book-color:#8FC3E6;--height:0.95;--book-ink:#1A1D2B">
+            <button class="book-trigger" type="button" aria-label="Open Composite FEM Solver" data-title="Composite FEM Solver" aria-expanded="false" aria-controls="cover-composite-fem"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">Composite FEM Solver</strong><span class="spine-tag">Virginia Tech</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-composite-fem" inert>
+                  <p class="cover-tag">Virginia Tech</p>
+                  <h3>Composite FEM Solver</h3>
+                  <p class="cover-summary">First-principles 2D MATLAB FEM using 16-DOF BFS elements and CLPT for PZT actuation. Under 2.4% modal error vs. benchmark.</p>
+                  <a class="cover-link" href="./projects/composite-fem.html">Read Case Study →</a>
+                </article>
               </div>
-            </article>
-            <article class="system-step frame" data-system="wave">
-              <div class="system-card">
-                <p class="eyebrow">Landing gear &amp; structural beams</p><h3>Guided-wave structural dynamics</h3>
-                <p>Automated Abaqus/Explicit simulations to quantify Lamb-wave energy at aluminum-beam thickness transitions.</p>
-                <p class="metric">9 alignments <small>and 11 thickness ratios studied</small></p>
-                <a class="card-link" href="./projects/guided-wave.html">View details <span aria-hidden="true">↗</span></a>
+            </div>
+          </li>
+          <li class="volume" data-volume="rotor-stress" style="--spine-width:38px;--book-color:#B5452F;--height:0.91">
+            <button class="book-trigger" type="button" aria-label="Open 2,000 m/s Rotor Stress" data-title="2,000 m/s Rotor Stress" aria-expanded="false" aria-controls="cover-rotor-stress"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">2,000 m/s Rotor Stress</strong><span class="spine-tag">ARDE DRDO</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-rotor-stress" inert>
+                  <p class="cover-tag">ARDE DRDO</p>
+                  <h3>2,000 m/s Rotor Stress</h3>
+                  <p class="cover-summary">Dynamic FEA and analytical hoop/radial stress trade study comparing Ti-6Al-4V, 4340 steel, and 7075-T6 aluminum. Published at ICCET 2023.</p>
+                  <a class="cover-link" href="./projects/rotor-stress.html">Read Case Study →</a>
+                </article>
               </div>
-            </article>
-          </div>
-        </section>
+            </div>
+          </li>
+          <li class="volume" data-volume="droplet-impacts" style="--spine-width:34px;--book-color:#5B6248;--height:0.88">
+            <button class="book-trigger" type="button" aria-label="Open Droplet Impacts (APS)" data-title="Droplet Impacts (APS)" aria-expanded="false" aria-controls="cover-droplet-impacts"></button>
+            <div class="book-object">
+              <div class="book-turn">
+                <div class="book-spine book-face" aria-hidden="true"><strong class="spine-title">Droplet Impacts (APS)</strong><span class="spine-tag">Publication 2025</span></div>
+                <div class="book-back book-face" aria-hidden="true"></div>
+                <div class="book-pages book-face" aria-hidden="true"></div>
+                <article class="book-cover book-face" id="cover-droplet-impacts" inert>
+                  <p class="cover-tag">Publication 2025</p>
+                  <h3>Droplet Impacts (APS)</h3>
+                  <p class="cover-summary">Whalen, Coutier-Delgosha, El Ghossein, Kulkarni et al. (2025), 78th Annual Meeting of the APS Division of Fluid Dynamics.</p>
+                  <a class="cover-link" href="./projects/publications.html">Read Case Study →</a>
+                </article>
+              </div>
+            </div>
+          </li>
+          </ul>
+        </div>
       </div>
-    </div>
-    <section id="skills" class="closing frame" aria-labelledby="skills-title">
-      <p class="eyebrow">03 // Technical skills</p><h2 id="skills-title">Tools and methods</h2>
-      <dl class="skills-grid">
-        <div><dt>Simulation</dt><dd>Abaqus/Explicit and Standard, ANSYS Mechanical, HyperMesh, LS-DYNA</dd></div>
-        <div><dt>Automation</dt><dd>Python, Abaqus Scripting Interface, NumPy, SciPy, MATLAB</dd></div>
-        <div><dt>CAD and optimization</dt><dd>SOLIDWORKS, Creo, Fusion 360, Inventor, topology optimization, GD&amp;T</dd></div>
-      </dl>
-      <h3>Publications</h3>
-      <ul class="publications">
-        <li>Whalen et al. (2025). <em>Influence of Surface Roughness on Supercooled Droplet Impacts.</em> APS Division of Fluid Dynamics Annual Meeting.</li>
-        <li>Dynamic rotor stress and material optimization. 11th International Conference on Contemporary Engineering and Technology, 2023.</li>
+      <ul class="shelf-index" aria-label="Case study links">
+        <li><a href="./projects/chassis-topology.html">Multirotor Topology</a></li>
+        <li><a href="./projects/vibration-analysis.html">Vibration &amp; Modal FEA</a></li>
+        <li><a href="./projects/guided-wave.html">Lamb-Wave Dynamics</a></li>
+        <li><a href="./projects/composite-fem.html">Composite FEM Solver</a></li>
+        <li><a href="./projects/rotor-stress.html">2,000 m/s Rotor Stress</a></li>
+        <li><a href="./projects/publications.html">Droplet Impacts (APS)</a></li>
       </ul>
-    </section>
-  </main>
-  <footer id="contact" class="footer frame">
-    <div><p class="eyebrow">Contact · Blacksburg, VA</p><h2>Get in touch</h2></div>
-    <div class="actions"><a class="button" href="mailto:animeshdk@vt.edu">Email</a><a class="secondary" href="https://www.linkedin.com/in/animeshkulkarni">LinkedIn</a><a class="secondary" href="https://github.com/animeshdk/animeshdk.github.io">GitHub</a></div>
+    </div>
+  </section>
+</main>
+  <footer class="shelf-footer">
+    <span>Animesh D. Kulkarni · Aerospace Structural Dynamics &amp; CAE</span>
+    <nav aria-label="Footer">
+      <a href="mailto:animeshdk@vt.edu">Email ↗</a>
+      <a href="https://www.linkedin.com/in/animeshkulkarni">LinkedIn ↗</a>
+      <a href="https://github.com/animeshdk">GitHub ↗</a>
+    </nav>
   </footer>
+
+
+<script>
+  document.getElementById('stage').addEventListener('click', event => {
+    const link = event.target.closest('[data-depot-open]');
+    if (link && !document.querySelector('[data-webgl="ready"]')) {
+      document.getElementById('depot-' + link.dataset.depotOpen).open = true;
+    }
+  });
+</script>
+<script type="module" src="./js/shelf.js"></script>
+<script type="module" src="./js/depot.js"></script>
 </body>
 </html>
