@@ -28,7 +28,7 @@ const CONTAINERS = [
     card:{eb:'05 / TOOL KIT', h:'Solvers &amp; <em>code.</em>', chips:['Abaqus','ANSYS Mechanical','HyperMesh','LS-DYNA','Python','MATLAB','SOLIDWORKS']} },
   { id:'hello', label:['SAY','HELLO'], color:C.sky, ink:'#FFFFFF', size:'std',
     pos:[792,474,-40], rot:[.24,-.2,-.4], yard:[1020,-666,462],
-    card:{eb:'07 / SAY HELLO', h:'Let’s <em>connect.</em>', p:'Blacksburg, VA · Eligible for 3 Years U.S. Work Authorization (F-1 STEM OPT).', mail:'animeshdk@vt.edu', links:[['LinkedIn','https://www.linkedin.com/in/animeshkulkarni'],['GitHub','https://github.com/animeshdk']]} },
+    card:{eb:'07 / SAY HELLO', h:'Let’s <em>connect.</em>', p:'Blacksburg, VA · STEM OPT eligible.', mail:'animeshdk@vt.edu', links:[['LinkedIn','https://www.linkedin.com/in/animeshkulkarni'],['GitHub','https://github.com/animeshdk']]} },
   { id:'archive', label:['PAPERS'], color:C.mustard, ink:'#FFFFFF', size:'std',
     pos:[1196,616,120], rot:[.2,-.28,-.32], yard:[1121,-618,305],
     card:{eb:'06 / PUBLICATIONS', h:'Published <em>work.</em>', p:'APS DFD 2025 (Supercooled Droplet Impacts) &amp; ICCET 2023 (Ultra-High-Speed Rotor Stress &amp; Ti-6Al-4V Optimization).'} },
@@ -172,7 +172,8 @@ function makeContainer(def){
   const yardP = new THREE.Vector3(yardX, yardFloor + (H + 1) / 2, yardZ);
   const stand = makeYardStand(L, D, yardX, yardFloor, yardZ);
   g.position.copy(homeP); g.quaternion.copy(homeQ);
-  Object.assign(def,{g,L,H,D,F,T,doorL,doorR,labelMesh:label,homeP,homeQ,yardP,stand,sorted:false,open:0});
+  Object.assign(def,{g,L,H,D,F,T,doorL,doorR,labelMesh:label,homeP,homeQ,yardP,stand,
+    openP:new THREE.Vector3(),openScale:new THREE.Vector3(),sorted:false,open:0});
   scene.add(g); return def;
 }
 
@@ -215,7 +216,7 @@ const spreader=new THREE.Group(); crane.add(spreader);
 const SPREADER_H=24, TROLLEY_DROP=31;
 
 /* ---------- layout (design 1440x900 → screen) ---------- */
-const V={vw:0,vh:0,k:1,tx:0,ty:0,railY:73,portrait:false,target:new THREE.Vector3()};
+const V={vw:0,vh:0,k:1,tx:0,ty:0,railY:73,portrait:false};
 const toWorld=(sx,sy)=>new THREE.Vector3((sx-V.tx)/V.k, -(sy-V.ty)/V.k, 0);
 
 function layoutFlight(railScreen) {
@@ -229,6 +230,19 @@ function layoutFlight(railScreen) {
     }
   }
   yardDrone.layout(V.vw,V.vh,railScreen,pileTop,1/V.k);
+}
+
+function openDimensions(box,vw,vh,railScreen,portrait) {
+  const headroom=Math.min(35,Math.max(15,vh*.035));
+  const widthLimit=vw*(portrait?.91:.78);
+  const ratio=box.size==='cube'?1.6:box.size==='hero'?2.35:2;
+  const height=Math.min(vh*.52,Math.max(40,vh-railScreen-headroom-12),Math.max(190,widthLimit/ratio));
+  const width=Math.min(widthLimit,height*(box.size==='cube'?2.5:3.35));
+  // Leave enough room for the open doors, even when the walls fill most of the viewport.
+  const doorWidth=width*(.5-box.F/box.L);
+  const doorRoom=Math.max(0,(vw*.92-width)/2);
+  const doorAngle=Math.min(portrait?98:122,90+Math.asin(Math.min(1,doorRoom/doorWidth))*180/Math.PI);
+  return {width,height,doorAngle,centerY:railScreen+headroom+height/2};
 }
 
 function layout(){
@@ -292,23 +306,14 @@ function layout(){
   for(let x=c.x-4500; x<c.x+4500 && i<140; x+=72, i++){ m.makeTranslation(Math.round(x/72)*72, V.railY+4, -3.5); bolts.setMatrixAt(i,m); }
   bolts.count=i; bolts.instanceMatrix.needsUpdate=true;
 
-  // where a picked container hangs, and how big it gets
-  const pileTop = toWorld(0, V.ty+372*k).y; // top of the pile (TOOL KIT)
-  if(!V.portrait){
-    // keep the open container tall enough for its card on short screens
-    const bodyH=Math.max(218*k, Math.min(170, vh*.42))/k;
-    V.fitH=Math.min(bodyH*1.23, (vh-railScreen)*.72/k);
-    V.fitW=Math.min(bodyH*2.5*1.23, .93*vw/k);
-    V.target.set(c.x, V.railY-48*Math.min(1,bodyH/218)-V.fitH/2, 70);
-  }else{
-    const gapTop=V.railY-40, gapBot=pileTop+30;
-    V.target.set(c.x, (gapTop+gapBot)/2+10, 70);
-    const originalW=vw*(vw<360?.93:.86)/k;
-    V.fitW=Math.min(originalW*1.23, vw*.96/k);
-    V.fitH=Math.min(Math.min(originalW*.62, (gapTop-gapBot)*.8)*1.23, (gapTop-gapBot)*.96);
-  }
   for(const b of CONTAINERS){
-    b.s=Math.max(.1,Math.min(V.fitW/b.L, V.fitH/b.H));
+    const {width,height,doorAngle,centerY}=openDimensions(b,vw,vh,railScreen,V.portrait);
+    const sx=width/(b.L*k), sy=height/(b.H*k);
+    b.openP.copy(toWorld(vw/2,centerY));
+    b.openP.z=70;
+    // Size the face to the viewport while keeping enough depth to see the corrugated interior.
+    b.openScale.set(sx,sy,Math.min(sx,sy,2.35));
+    b.doorAngle=doorAngle;
     b.cardBounds=projectCard(b);
   }
   layoutFlight(railScreen);
@@ -352,9 +357,14 @@ function updateCrane(){
 
 /* ---------- open / close ---------- */
 function targetQuat(){ return new THREE.Quaternion(); }
-function placeOpen(b){ b.g.position.copy(V.target); b.g.quaternion.copy(targetQuat()); b.g.scale.setScalar(b.s); }
+function placeOpen(b){
+  b.g.position.copy(b.openP);
+  b.g.quaternion.copy(targetQuat());
+  b.g.scale.copy(b.openScale);
+  setDoors(b,b.open);
+}
 function setDoors(b,a){
-  const th=THREE.MathUtils.degToRad(V.portrait?98:122)*a;
+  const th=THREE.MathUtils.degToRad(b.doorAngle)*a;
   b.doorL.rotation.y=th; b.doorR.rotation.y=-th; b.open=a;
   b.labelMesh.material.opacity=Math.max(0,1-a*8);
   b.labelMesh.visible=b.labelMesh.material.opacity>0.01;
@@ -364,41 +374,47 @@ function cardHTML(c){
   if(c.p) h+=`<p>${c.p}</p>`;
   if(c.chips) h+=`<div class="chips">${c.chips.map(x=>`<span>${x}</span>`).join('')}</div>`;
   if(c.cta) h+=`<a class="mail" href="${c.cta.href}">${c.cta.text}</a>`;
-  if(c.mail) h+=`<a class="mail" href="mailto:${c.mail}">${c.mail}</a>`;
-  if(c.links) h+=`<div class="card-links">${c.links.map(([label, url])=>`<a href="${url}">${label} ↗</a>`).join('')}</div>`;
+  if(c.mail){
+    const links=(c.links??[]).map(([label,url])=>`<a href="${url}">${label}</a>`).join('');
+    h+=`<div class="card-contact"><a class="mail" href="mailto:${c.mail}">${c.mail}</a>${links}</div>`;
+  }
   return h;
 }
 const proj=new THREE.Vector3();
 function projectCard(b){
   // interior back wall of the hanging container, projected to the screen
-  const g=new THREE.Group(); g.position.copy(V.target); g.quaternion.copy(targetQuat()); g.scale.setScalar(b.s); g.updateMatrixWorld();
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>{
-    proj.set(sx*(b.L/2-b.F), sy*(b.H/2-b.F), -b.D/2+b.T).applyMatrix4(g.matrixWorld).project(camera);
+    proj.set(sx*(b.L/2-b.F), sy*(b.H/2-b.F), -b.D/2+b.T).multiply(b.openScale).add(b.openP).project(camera);
     return [(proj.x*.5+.5)*V.vw, (-proj.y*.5+.5)*V.vh];
   });
-  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
-  const x0=Math.max(5,Math.min(...xs)), x1=Math.min(V.vw-5,Math.max(...xs));
-  const y0=Math.max(5,Math.min(...ys)), y1=Math.min(V.vh-5,Math.max(...ys));
+  // Use the rectangle inside all four edges, so copy cannot spill across the wall's perspective taper.
+  const [bl,br,tr,tl]=pts;
+  const x0=Math.max(5,bl[0],tl[0]), x1=Math.min(V.vw-5,br[0],tr[0]);
+  const y0=Math.max(5,tl[1],tr[1])+4, y1=Math.min(V.vh-5,bl[1],br[1])-4;
   return {x0,x1,y0,y1};
 }
 function placeCard(b){
   const {x0,x1,y0,y1}=b.cardBounds;
-  Object.assign(cardEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
-  const cs=Math.min((y1-y0)/200, (x1-x0)/480);
-  cardEl.style.setProperty('--c', cs+'px');
-  cardEl.classList.toggle('tight', (y1-y0)<170);
-  cardContent.classList.remove('scrollable');
-  const needsScroll=cardContent.scrollHeight>cardContent.clientHeight+2;
-  cardContent.classList.toggle('scrollable', needsScroll);
-  if(needsScroll){
-    cardContent.tabIndex=0;
-    cardContent.setAttribute('role','region');
-    cardContent.setAttribute('aria-label',b.label.join(' ')+' details');
-  } else {
-    cardContent.removeAttribute('tabindex');
-    cardContent.removeAttribute('role');
-    cardContent.removeAttribute('aria-label');
+  const width=x1-x0, height=y1-y0;
+  Object.assign(cardEl.style,{left:x0+'px',top:y0+'px',width:width+'px',height:height+'px'});
+  const preferred=Math.max(.76,Math.min(1.65,height/205,width/460));
+  const applyScale=scale=>{
+    cardEl.style.setProperty('--c',scale+'px');
+    cardEl.style.setProperty('--min-c',Math.min(1,scale/preferred)+'px');
+  };
+  const fits=()=>cardContent.offsetHeight<=height-5 && cardContent.scrollWidth<=cardContent.clientWidth;
+  applyScale(preferred);
+  if(fits()) return;
+
+  // Fit the rendered content against the wall; the card remains plain text and links.
+  let low=.18, high=preferred;
+  for(let pass=0;pass<8;pass++){
+    const middle=(low+high)/2;
+    applyScale(middle);
+    if(fits()) low=middle;
+    else high=middle;
   }
+  applyScale(low);
 }
 
 async function pickUp(b){
@@ -417,22 +433,24 @@ async function pickUp(b){
   state.held=b;
   castShadows(b,false);
   if(!b.sorted) settleDependents(b);
-  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), q1=targetQuat();
+  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), q1=targetQuat(), scale=b.g.scale.clone();
   await tween(.55, t=>{
-    b.g.position.lerpVectors(p0, V.target, t);
+    b.g.position.lerpVectors(p0, b.openP, t);
     b.g.quaternion.slerpQuaternions(q0, q1, t);
-    b.g.scale.setScalar(1+(b.s-1)*t);
+    b.g.scale.lerpVectors(scale,b.openScale,t);
   }, E.outQuad);
   // small swing that settles while the doors open
   swingOut(b);
   await wait(.05);
   cardContent.innerHTML=cardHTML(b.card);
-  cardContent.scrollTop=0;
+  cardEl.hidden=false;
   placeCard(b);
   pillAway(b);
   cardEl.inert=false;
   cardEl.setAttribute('aria-hidden','false');
-  setTimeout(()=>cardEl.classList.add('on'), REDUCED?0:150);
+  setTimeout(()=>{
+    if(state.held===b && !state.lowering) cardEl.classList.add('on');
+  }, REDUCED?0:150);
   await tween(.42, t=>setDoors(b,t), E.outCubic);
   state.approaching=null;
 }
@@ -496,14 +514,17 @@ async function closeAndLower(b){
   cardEl.setAttribute('aria-hidden','true');
   pillEl.classList.remove('away');
   await tween(.17, t=>setDoors(b,1-t), E.inQuad);
+  cardEl.hidden=true;
+  cardContent.replaceChildren();
   await wait(.06);
-  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), s0=b.g.scale.x, level=targetQuat();
+  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), s0=b.g.scale.clone(), level=targetQuat();
+  const normalScale=new THREE.Vector3(1,1,1);
   b.stand.visible=true;
   await tween(.64, t=>{
     b.g.position.lerpVectors(p0, b.yardP, t);
     b.g.position.y=THREE.MathUtils.lerp(p0.y,b.yardP.y,t*t);
     b.g.quaternion.slerpQuaternions(q0, level, t);
-    b.g.scale.setScalar(s0+(1-s0)*t);
+    b.g.scale.lerpVectors(s0,normalScale,t);
   }, E.inOutQuad);
   // little landing bounce
   await tween(.2, t=>{ b.g.position.y=b.yardP.y+Math.sin(t*Math.PI)*(1-t)*5; }, t=>t);
@@ -544,8 +565,11 @@ canvas.addEventListener('click',e=>{ const b=hit(e); if(b) request(b); });
 /* keyboard access */
 const menu=document.getElementById('menu');
 /* ---------- boot ---------- */
-await document.fonts.load('900 40px "Archivo X"');
-await Promise.all([document.fonts.load('800 20px Manrope'), document.fonts.load('italic 20px "Instrument Serif"')]).catch(()=>{});
+await Promise.allSettled([
+  document.fonts.load('900 40px "Archivo X"'),
+  document.fonts.load('800 20px Manrope'),
+  document.fonts.load('italic 20px "Instrument Serif"')
+]);
 CONTAINERS.forEach(makeContainer);
 CONTAINERS.forEach(b=>{
   const bt=document.createElement('button'); bt.textContent='Open '+b.label.join(' ').toLowerCase();
@@ -572,6 +596,7 @@ stage.addEventListener('keydown', event=>{
 });
 
 let heroVisible=true;
+let firstFramePainted=false;
 new IntersectionObserver(([entry])=>{
   heroVisible=entry.isIntersecting;
 },{rootMargin:'80px'}).observe(stage);
@@ -591,20 +616,12 @@ function frame(now){
     const box=state.held??state.approaching;
     yardDrone.update(now,box?.cardBounds,!cardEl.inert);
     renderer.render(scene,camera);
+    if(!firstFramePainted){
+      firstFramePainted=true;
+      stage.dispatchEvent(new Event('depotfirstframe'));
+    }
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
-/* ---------- entrance: one timeline, once ---------- */
-const rv=[...stage.querySelectorAll('.rv')];
-if(!REDUCED && rv[0].animate){
-  rv.forEach((el,i)=>{
-    const big=el.id==='word';
-    el.animate([{opacity:0,transform:big?'translateY(18%)':'translateY(12px)'},{opacity:1,transform:'none'}],
-      {duration:big?1100:850, delay:120+i*70, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'});
-  });
-}
-root.classList.add('ready');
-setTimeout(()=>root.classList.add('ready'),2500);
 window.__depot={CONTAINERS,request,state,V,camera,renderer,scene};
