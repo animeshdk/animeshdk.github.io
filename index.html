@@ -16,10 +16,20 @@
 <section class="stage" id="stage" aria-labelledby="depot-title">
   <h1 class="sr" id="depot-title">Animesh’s Depot</h1>
   <div class="word" aria-hidden="true"><span class="rv" id="word">PROJECTS</span></div>
-  <canvas id="gl" aria-label="A pile of shipping containers. Each one opens a section of the portfolio."></canvas>
+  <canvas id="gl" aria-label="Six sortable shipping containers. Each one opens a section of the portfolio."></canvas>
 
   <header class="nav">
-    <a class="logo rv" href="./index.html">animesh</a>
+    <a class="logo rv" href="./index.html" aria-label="Animesh Kulkarni home">
+      <svg width="108" height="48" viewBox="10 18 282 143" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke-width="4" d="M20 140 Q 150 125 280 115"/>
+          <path stroke-width="4" d="M100 150 Q 170 90 220 55"/>
+          <path stroke-width="6" d="M220 55 Q 210 100 200 140"/>
+          <path stroke-width="5.5" d="M250 30 Q 235 80 215 145"/>
+          <path stroke-width="4.5" d="M225 110 Q 245 95 260 90 Q 240 115 230 145 Q 245 130 270 115"/>
+        </g>
+      </svg>
+    </a>
     <nav class="links rv" aria-label="Main">
       <a href="#engineering-shelf">work</a><a href="#depot-about" data-depot-open="about">about</a><a href="#depot-process" data-depot-open="process">research</a><a href="#depot-hello" data-depot-open="hello">contact</a>
     </nav>
@@ -27,9 +37,9 @@
   </header>
 
   <div class="pill rv">PICK A CONTAINER ↓</div>
-  <div class="eyebrow rv">ANIMESH’S DEPOT · 7 CONTAINERS · VT AEROSPACE</div>
+  <div class="eyebrow rv">ANIMESH’S DEPOT · 6 CONTAINERS · VT AEROSPACE</div>
 
-  <div class="card" id="card" aria-live="polite" aria-hidden="true" inert></div>
+  <div class="card" id="card" aria-live="polite" aria-hidden="true" inert><div class="card-content"></div></div>
 
   <div class="sr" id="menu">
     <!-- keyboard / screen reader access to the containers -->
@@ -37,8 +47,7 @@
   <div class="depot-fallback" aria-label="Depot containers">
     <p>Aerospace Structural Dynamics &amp; CAE · Virginia Tech</p>
     <details id="depot-about"><summary>About Me</summary><p>M.S. Aerospace Engineering student at Virginia Tech (GPA 3.77) specializing in structural dynamics, FEA, and computational mechanics.</p></details>
-    <details id="depot-do"><summary>What I Do</summary><p>Transient dynamics, modal and vibration FEA, topology optimization, and guided waves.</p></details>
-    <details id="depot-work"><summary>The Work</summary><p>See my engineering projects and publications on the <a href="#engineering-shelf">Engineering Shelf ↓</a>.</p></details>
+    <details id="depot-do"><summary>What I Do</summary><p>Transient dynamics, modal and vibration FEA, topology optimization (−32% mass), and guided waves.</p><p><a href="#engineering-shelf">Browse the Engineering Shelf ↓</a></p></details>
     <details id="depot-process"><summary>Research</summary><p>Abaqus/Explicit and Python for A0/S0 Lamb-wave mode conversion across 9 alignments and 11 thickness ratios.</p></details>
     <details id="depot-kit"><summary>Tool Kit</summary><p>Abaqus, ANSYS Mechanical, HyperMesh, LS-DYNA, Python, MATLAB, SOLIDWORKS.</p></details>
     <details id="depot-archive"><summary>Papers</summary><p><a href="./projects/publications.html">APS DFD 2025</a> and <a href="./projects/rotor-stress.html">ICCET 2023</a>.</p></details>
@@ -52,7 +61,7 @@
           <h2 class="shelf-heading" id="shelf-title">The Engineering <em>Shelf</em></h2>
           <p id="shelf-instructions" class="shelf-intro">Pick a spine to open a case study. Use the arrow keys to browse and Esc to close.</p>
         </div>
-        <button class="shelf-sound" type="button" aria-pressed="false">Sound: OFF</button>
+        <button class="shelf-sound" type="button" aria-pressed="true">Sound: ON</button>
       </header>
       <div class="shelf-display">
         <div class="shelf-scroll" role="group" aria-label="Engineering case studies" aria-describedby="shelf-instructions">
