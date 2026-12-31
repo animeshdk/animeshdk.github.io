@@ -4,8 +4,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { loadDrone } from './drone.js';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const clamp = (value) => Math.max(0, Math.min(value, 1));
 const smooth = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
 const between = (value, start, end) => smooth((value - start) / Math.max(Number.EPSILON, end - start));
@@ -126,6 +124,7 @@ export async function mountViewer(enabled = () => true) {
   let invalidContext = false;
   let contextTimeout;
   let disposed = false;
+  let master;
 
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -154,22 +153,6 @@ export async function mountViewer(enabled = () => true) {
   }
 
   measure();
-  // Reserve roughly five viewport heights for the inspection within this single pin.
-  const master = gsap.timeline({
-    scrollTrigger:{
-      trigger:sequence, start:'top top', end:'+=680%', scrub:1,
-      pin:stage, pinSpacing:true, anticipatePin:1, onRefresh:measure,
-      onLeave(self) {
-        self.getTween()?.progress(1);
-        self.animation.progress(1);
-        draw(gsap.ticker.time, true);
-        cardTween?.kill();
-        cardSlot.hidden = true;
-        shownIndex = -1;
-      }
-    }
-  });
-  master.to(stageState,{progress:1,duration:1,ease:'none'});
   const observer = new IntersectionObserver(([entry]) => {
     show = entry.isIntersecting;
     if (!show) {
@@ -278,11 +261,11 @@ export async function mountViewer(enabled = () => true) {
     }
   }
 
-  function snapToScroll() {
+  function snapToScroll(progress) {
     ScrollTrigger.update();
     const trigger = master.scrollTrigger;
     trigger.getTween()?.progress(1);
-    master.progress(trigger.progress);
+    master.progress(progress ?? trigger.progress);
     draw(gsap.ticker.time, true);
   }
 
@@ -499,12 +482,33 @@ export async function mountViewer(enabled = () => true) {
   sequence.addEventListener('pointermove', onPointer, {passive:true});
   sequence.addEventListener('pointerleave', onLeave);
   sequence.addEventListener('click', onClick);
-  document.addEventListener('click', onStageLink);
-  window.addEventListener('hashchange', onHashChange);
   gsap.ticker.add(draw);
-  ScrollTrigger.refresh();
-  followHash('instant');
-  snapToScroll();
+  draw(gsap.ticker.time, true);
+
+  function start() {
+    if (master || disposed || window.scrollY !== 0) return;
+    gsap.registerPlugin(ScrollTrigger);
+    // Reserve roughly five viewport heights for the inspection within this single pin.
+    master = gsap.timeline({
+      scrollTrigger:{
+        trigger:sequence, start:'top top', end:'+=680%', scrub:1,
+        pin:stage, pinSpacing:true, anticipatePin:1, onRefresh:measure,
+        onLeave(self) {
+          self.getTween()?.progress(1);
+          self.animation.progress(1);
+          draw(gsap.ticker.time, true);
+          cardTween?.kill();
+          cardSlot.hidden = true;
+          shownIndex = -1;
+        }
+      }
+    });
+    master.to(stageState,{progress:1,duration:1,ease:'none'});
+    document.addEventListener('click', onStageLink);
+    window.addEventListener('hashchange', onHashChange);
+    ScrollTrigger.refresh();
+    snapToScroll(0);
+  }
 
   function unmount() {
     if (disposed) return;
@@ -512,8 +516,8 @@ export async function mountViewer(enabled = () => true) {
     window.clearTimeout(contextTimeout);
     cardTween?.kill();
     gsap.ticker.remove(draw);
-    master.scrollTrigger?.kill();
-    master.kill();
+    master?.scrollTrigger?.kill();
+    master?.kill();
     observer.disconnect();
     sequence.removeEventListener('pointermove', onPointer);
     sequence.removeEventListener('pointerleave', onLeave);
@@ -538,5 +542,11 @@ export async function mountViewer(enabled = () => true) {
     renderer.dispose();
   }
 
-  return unmount;
+  return {
+    start,
+    reset() {
+      if (master && !disposed) snapToScroll(0);
+    },
+    dispose:unmount
+  };
 }
