@@ -14,7 +14,8 @@ h1,h2,h3,p,ul,dl,dd{margin:0}a{color:inherit;text-underline-offset:.23em}button{
 .closing{padding-block:clamp(4rem,8vw,7rem);border-top:1px solid var(--line)}.skills-grid{margin-top:1.6rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.05rem 2rem}.skills-grid div{padding-top:.8rem;border-top:1px solid var(--line)}.skills-grid dt{font-weight:650}.skills-grid dd,.publications{color:var(--muted);margin-top:.35rem}.closing h3{font-size:1.5rem;margin-top:2.4rem}.publications{padding-left:1.2rem}.publications li+li{margin-top:.5rem}
 .footer{border-top:1px solid var(--line);padding-block:2.5rem 3.8rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}.footer h2{font-size:clamp(2rem,4vw,3.6rem);margin-top:.4rem}.footer .actions{margin-top:0}
 .intro{position:fixed;z-index:10;inset:0;display:none;place-items:center;color:var(--ink);pointer-events:none;isolation:isolate}
-.intro-pending .intro{display:grid}
+.intro-pending .intro{display:grid;pointer-events:auto}
+html.intro-pending{overflow:hidden;scroll-behavior:auto;scrollbar-gutter:stable}
 .intro::before{content:'';position:absolute;inset:0;z-index:-1;background:#141414}
 .intro-mark,.intro-name{grid-area:1/1;text-align:center}
 .intro-mark{font:700 clamp(4.6rem,12vw,9rem)/1 var(--display);letter-spacing:-.098em;animation:intro-monogram 1s both}
