@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E27657">
+  <meta name="description" content="First-principles 2D MATLAB FEM using 16-DOF BFS elements and CLPT for PZT actuation. Under 2.4% modal error vs. benchmark.">
+  <title>Composite FEM solver | Animesh D. Kulkarni</title>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/project-detail.css">
+</head>
+<body>
+  <nav class="project-nav" aria-label="Case study navigation">
+    <div class="wrap"><a href="../index.html">← Back to Depot</a><span class="owner">Animesh D. Kulkarni</span></div>
+  </nav>
+  <header class="project-hero">
+    <div class="wrap">
+      <p class="project-category">Virginia Tech</p>
+      <h1>Composite <em>FEM solver</em></h1>
+      <p>First-principles 2D MATLAB FEM using 16-DOF BFS elements and CLPT for PZT actuation. Under 2.4% modal error vs. benchmark.</p>
+    </div>
+  </header>
+  <main class="project-main wrap">
+    <!-- EDIT: Résumé metrics. Each label and value are a dt/dd pair. -->
+    <dl class="metrics" aria-label="Case study metrics">
+      <div><dt>Element DOFs</dt><dd>16</dd></div>
+      <div><dt>Benchmark modal error</dt><dd>&lt; 2.4%</dd></div>
+      <div><dt>Implementation</dt><dd>MATLAB</dd></div>
+    </dl>
+    <!-- EDIT: Overview. Describe the problem, your role, and scope. -->
+    <section class="project-section" aria-labelledby="overview">
+      <h2 id="overview">Overview</h2>
+      <div><p>I developed a 2D finite element solver for composite laminated plates with piezoelectric actuation. The project focused on implementing the formulation in MATLAB and checking the modal results against a benchmark.</p></div>
+    </section>
+    <!-- EDIT: Methodology (FEA/CAD/Code). Add model setup, assumptions, software, and validation. -->
+    <section class="project-section" aria-labelledby="method">
+      <h2 id="method">Methodology</h2>
+      <div>
+        <ul>
+          <li>Use classical laminated plate theory (CLPT) to represent the laminate.</li>
+          <li>Implement 16-degree-of-freedom Bogner–Fox–Schmit plate elements in MATLAB and include PZT actuation.</li>
+          <li>Compare the computed primary flexural modes to the benchmark.</li>
+        </ul>
+      </div>
+    </section>
+    <!-- EDIT: Results. Add quantitative comparisons and relevant verification. -->
+    <section class="project-section" aria-labelledby="results">
+      <h2 id="results">Results</h2>
+      <div><p>The primary flexural modes differed by less than 2.4% from the benchmark.</p></div>
+    </section>
+    <!-- EDIT: Visual Gallery. Put your exported plots in assets/ and replace the placeholder
+         with <img src="../assets/plot.png" alt="Describe what the plot shows" loading="lazy">.
+         Update the figcaption with units, case conditions, and a source credit if applicable. -->
+    <section class="project-section project-gallery" aria-labelledby="gallery">
+      <h2 id="gallery">Visual Gallery</h2>
+      <figure>
+        <div class="gallery-slot">Figure space</div>
+        <figcaption>Mesh, flexural mode shapes, and benchmark comparison</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="project-footer">
+    <div class="wrap"><a href="../index.html">Animesh D. Kulkarni</a><a href="mailto:animeshdk@vt.edu">Contact ↗</a></div>
+  </footer>
+</body>
+</html>

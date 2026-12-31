@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E27657">
+  <meta name="description" content="Abaqus/Explicit and Python workflow using FFT and complex OLS modal separation across 9 alignments and 11 thickness ratios.">
+  <title>Lamb-wave dynamics | Animesh D. Kulkarni</title>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/project-detail.css">
+</head>
+<body>
+  <nav class="project-nav" aria-label="Case study navigation">
+    <div class="wrap"><a href="../index.html">← Back to Depot</a><span class="owner">Animesh D. Kulkarni</span></div>
+  </nav>
+  <header class="project-hero">
+    <div class="wrap">
+      <p class="project-category">Virginia Tech GRA</p>
+      <h1>Lamb-wave <em>dynamics</em></h1>
+      <p>Abaqus/Explicit and Python workflow using FFT and complex OLS modal separation across 9 alignments and 11 thickness ratios.</p>
+    </div>
+  </header>
+  <main class="project-main wrap">
+    <!-- EDIT: Résumé metrics. Each label and value are a dt/dd pair. -->
+    <dl class="metrics" aria-label="Case study metrics">
+      <div><dt>Step alignments</dt><dd>9</dd></div>
+      <div><dt>Thickness ratios</dt><dd>11</dd></div>
+      <div><dt>Ratio range</dt><dd>2:1–3:1</dd></div>
+    </dl>
+    <!-- EDIT: Overview. Describe the problem, your role, and scope. -->
+    <section class="project-section" aria-labelledby="overview">
+      <h2 id="overview">Overview</h2>
+      <div><p>My Virginia Tech research quantified how thickness transitions in aluminum beams scatter the fundamental A0 and S0 Lamb-wave modes. I separated reflected and transmitted contributions and tracked the fraction of energy converted between modes.</p></div>
+    </section>
+    <!-- EDIT: Methodology (FEA/CAD/Code). Add model setup, assumptions, software, and validation. -->
+    <section class="project-section" aria-labelledby="method">
+      <h2 id="method">Methodology</h2>
+      <div>
+        <ul>
+          <li>Use Abaqus/Explicit transient models to simulate guided waves incident on a thickness transition.</li>
+          <li>Automate extraction and post-processing in Python. Use FFT-based analysis and complex ordinary least squares with A0/S0 mode shapes to separate modal responses.</li>
+          <li>Integrate modal power through the section with Simpson quadrature, then integrate in time and normalize to incident energy.</li>
+        </ul>
+      </div>
+    </section>
+    <!-- EDIT: Results. Add quantitative comparisons and relevant verification. -->
+    <section class="project-section" aria-labelledby="results">
+      <h2 id="results">Results</h2>
+      <div><p>The workflow evaluated nine step alignments and eleven thickness ratios spanning 2:1 to 3:1. For each configuration it produced modal energy fractions for reflection, transmission, and conversion.</p></div>
+    </section>
+    <!-- EDIT: Visual Gallery. Put your exported plots in assets/ and replace the placeholder
+         with <img src="../assets/plot.png" alt="Describe what the plot shows" loading="lazy">.
+         Update the figcaption with units, case conditions, and a source credit if applicable. -->
+    <section class="project-section project-gallery" aria-labelledby="gallery">
+      <h2 id="gallery">Visual Gallery</h2>
+      <figure>
+        <div class="gallery-slot">Figure space</div>
+        <figcaption>Abaqus geometry and modal energy or wavenumber plot</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="project-footer">
+    <div class="wrap"><a href="../index.html">Animesh D. Kulkarni</a><a href="mailto:animeshdk@vt.edu">Contact ↗</a></div>
+  </footer>
+</body>
+</html>
