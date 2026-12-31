@@ -9,11 +9,17 @@ const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 let openIndex = -1;
 let cursor = 0;
 let audio;
-let soundEnabled = false;
+let outputGain;
+let pendingSlide = false;
+let soundEnabled = true;
 let lastTap = -Infinity;
 
 function playFoley(kind) {
-  if (!soundEnabled || audio?.state !== 'running') return;
+  if (!soundEnabled) return;
+  if (audio?.state !== 'running') {
+    if (kind === 'slide') pendingSlide = true;
+    return;
+  }
   const tap = kind === 'tap';
   const duration = tap ? .045 : .17;
   const count = Math.ceil(audio.sampleRate * duration);
@@ -36,26 +42,60 @@ function playFoley(kind) {
   envelope.gain.setValueAtTime(.001, now);
   envelope.gain.linearRampToValueAtTime(tap ? .10 : .19, now + (tap ? .005 : .018));
   envelope.gain.exponentialRampToValueAtTime(.001, now + duration);
-  source.connect(filter).connect(envelope).connect(audio.destination);
+  source.connect(filter).connect(envelope).connect(outputGain);
   source.start(now);
 }
 
-soundToggle.addEventListener('click', async () => {
-  soundEnabled = !soundEnabled;
+function syncSoundToggle() {
   soundToggle.setAttribute('aria-pressed', String(soundEnabled));
   soundToggle.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
-  if (!soundEnabled) return;
-  try {
+  if (outputGain) outputGain.gain.setValueAtTime(soundEnabled ? 1 : 0, audio.currentTime);
+}
+
+async function unlockAudio() {
+  if (!soundEnabled) return false;
+  if (!audio) {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    audio ??= new Audio();
-    if (audio.state !== 'running') await audio.resume();
-    playFoley('tap');
-  } catch {
-    soundEnabled = false;
-    soundToggle.setAttribute('aria-pressed', 'false');
-    soundToggle.textContent = 'Sound unavailable';
-    soundToggle.disabled = true;
+    try {
+      audio = new Audio();
+      outputGain = audio.createGain();
+      outputGain.connect(audio.destination);
+    } catch {
+      soundEnabled = false;
+      syncSoundToggle();
+      soundToggle.textContent = 'Sound unavailable';
+      soundToggle.disabled = true;
+      return false;
+    }
   }
+  try {
+    if (audio.state !== 'running') await audio.resume();
+    if (!soundEnabled || audio.state !== 'running') return false;
+    if (pendingSlide) {
+      pendingSlide = false;
+      playFoley('slide');
+    }
+    return true;
+  } catch {
+    // Pointer movement alone may not count as a browser activation. Retry on a click or key.
+    return false;
+  }
+}
+
+function primeSound(event) {
+  if (event.isTrusted && audio?.state !== 'running') void unlockAudio();
+}
+document.addEventListener('pointermove', primeSound, {capture:true, passive:true, once:true});
+for (const name of ['pointerdown', 'pointerup', 'click', 'keydown']) {
+  document.addEventListener(name, primeSound, {capture:true, passive:true});
+}
+syncSoundToggle();
+
+soundToggle.addEventListener('click', async () => {
+  soundEnabled = !soundEnabled;
+  pendingSlide = false;
+  syncSoundToggle();
+  if (soundEnabled && await unlockAudio()) playFoley('tap');
 });
 
 function revealHorizontally(index) {

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createYardDrone } from './yard-drone.js';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('gl');
 const cardEl = document.getElementById('card');
+const cardContent = cardEl.querySelector('.card-content');
 const root = document.documentElement;
 
 /* ---------- content ---------- */
@@ -13,28 +15,26 @@ const C = {
 };
 const CONTAINERS = [
   { id:'process', label:['RESEARCH'], color:C.ivory, ink:C.navy, size:'std',
-    pos:[352,575,34], rot:[.22,-.52,.27],
+    pos:[352,575,34], rot:[.22,-.52,.27], yard:[425,-618,305],
     card:{eb:'04 / VIRGINIA TECH GRA', h:'Lamb-wave <em>dynamics.</em>', p:'Automated Abaqus/Explicit &amp; Python pipeline modeling A0/S0 mode conversion across 9 alignments and 11 thickness ratios (2:1–3:1).'} },
-  { id:'work', label:['THE','WORK'], color:C.navy, ink:'#FFFFFF', size:'hero',
-    pos:[676,620,0], rot:[.14,.06,0],
-    card:{eb:'03 / THE WORK', h:'Selected <em>projects.</em>', chips:['Multirotor Topology (−32% Mass)','Vibration FEA (FoS &gt; 1.5)','2,000 m/s Rotor Stress','Composite FEM Solver'], cta:{href:'#engineering-shelf', text:'Browse the Shelf ↓'}} },
+  { id:'do', label:['WHAT','I DO'], color:C.navy, ink:'#FFFFFF', size:'hero',
+    pos:[676,620,0], rot:[.14,.06,0], yard:[773,-618,305],
+    card:{eb:'02 / WHAT I DO &amp; WORK', h:'Structural <em>CAE &amp; Work.</em>', chips:['Transient Dynamics','Modal &amp; Vibration FEA','Topology Optimization (-32% Mass)','Guided Waves'], cta:{href:'#engineering-shelf', text:'Browse the Engineering Shelf ↓'}} },
   { id:'about', label:['ABOUT','ME'], color:C.mustard, ink:'#FFFFFF', size:'cube',
-    pos:[560,500,-6], rot:[.16,.2,0],
+    pos:[560,500,-6], rot:[.16,.2,0], yard:[450,-666,462],
     card:{eb:'01 / HELLO', h:'Hi, I’m <em>Animesh.</em>', p:'M.S. Aerospace Engineering student at Virginia Tech (GPA 3.77) specializing in structural dynamics, FEA, and computational mechanics.'} },
   { id:'kit', label:['TOOL','KIT'], color:C.sky, ink:'#FFFFFF', size:'cube',
-    pos:[556,410,-14], rot:[.18,.14,0],
+    pos:[556,410,-14], rot:[.18,.14,0], yard:[732,-666,462],
     card:{eb:'05 / TOOL KIT', h:'Solvers &amp; <em>code.</em>', chips:['Abaqus','ANSYS Mechanical','HyperMesh','LS-DYNA','Python','MATLAB','SOLIDWORKS']} },
   { id:'hello', label:['SAY','HELLO'], color:C.sky, ink:'#FFFFFF', size:'std',
-    pos:[792,474,-40], rot:[.24,-.2,-.4],
+    pos:[792,474,-40], rot:[.24,-.2,-.4], yard:[1020,-666,462],
     card:{eb:'07 / SAY HELLO', h:'Let’s <em>connect.</em>', p:'Blacksburg, VA · Eligible for 3 Years U.S. Work Authorization (F-1 STEM OPT).', mail:'animeshdk@vt.edu', links:[['LinkedIn','https://www.linkedin.com/in/animeshkulkarni'],['GitHub','https://github.com/animeshdk']]} },
-  { id:'do', label:['WHAT','I DO'], color:C.navy, ink:'#FFFFFF', size:'std',
-    pos:[1000,592,28], rot:[.22,-.4,-.4],
-    card:{eb:'02 / FOCUS', h:'Structural <em>CAE.</em>', chips:['Transient Dynamics','Modal &amp; Vibration FEA','Topology Optimization','Guided Waves']} },
   { id:'archive', label:['PAPERS'], color:C.mustard, ink:'#FFFFFF', size:'std',
-    pos:[1196,616,120], rot:[.2,-.28,-.32],
+    pos:[1196,616,120], rot:[.2,-.28,-.32], yard:[1121,-618,305],
     card:{eb:'06 / PUBLICATIONS', h:'Published <em>work.</em>', p:'APS DFD 2025 (Supercooled Droplet Impacts) &amp; ICCET 2023 (Ultra-High-Speed Rotor Stress &amp; Ti-6Al-4V Optimization).'} },
 ];
 const SIZES = { std:{L:252,H:104,D:104}, hero:{L:430,H:158,D:140}, cube:{L:142,H:96,D:112} };
+const FLOOR_Y = -742;
 
 /* ---------- renderer ---------- */
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
@@ -47,6 +47,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(20, 1, 10, 20000);
 const PITCH = THREE.MathUtils.degToRad(8);
+const yardDrone = createYardDrone(scene,camera,stage,REDUCED);
 
 scene.add(new THREE.AmbientLight(0xffffff, 2.2), new THREE.HemisphereLight(0xffffff, 0xd27a5e, .22));
 const sun = new THREE.DirectionalLight(0xfffaf4, .78);
@@ -167,9 +168,30 @@ function makeContainer(def){
   g.traverse(o=>{ o.userData.box=def; });
   const homeP=new THREE.Vector3(def.pos[0],-def.pos[1],def.pos[2]);
   const homeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(def.rot[0],def.rot[1],def.rot[2],'XYZ'));
+  const [yardX, yardFloor, yardZ] = def.yard;
+  const yardP = new THREE.Vector3(yardX, yardFloor + (H + 1) / 2, yardZ);
+  const stand = makeYardStand(L, D, yardX, yardFloor, yardZ);
   g.position.copy(homeP); g.quaternion.copy(homeQ);
-  Object.assign(def,{g,L,H,D,F,T,doorL,doorR,labelMesh:label,homeP,homeQ,open:0});
+  Object.assign(def,{g,L,H,D,F,T,doorL,doorR,labelMesh:label,homeP,homeQ,yardP,stand,sorted:false,open:0});
   scene.add(g); return def;
+}
+
+const yardSteel = plain('#a55d48', .73);
+function makeYardStand(width, depth, x, top, z) {
+  const stand = new THREE.Group();
+  stand.position.set(x, top, z);
+  const bed = slab(width + 8, 5, depth + 8, yardSteel);
+  bed.position.y = -2.5;
+  stand.add(bed);
+  const height = top - FLOOR_Y - 5;
+  for (const side of [-1, 1]) {
+    const leg = slab(5, height, depth - 12, yardSteel);
+    leg.position.set(side * (width / 2 - 12), -height / 2 - 5, 0);
+    stand.add(leg);
+  }
+  stand.visible = false;
+  scene.add(stand);
+  return stand;
 }
 
 /* ---------- crane: rail, trolley, cable, spreader ---------- */
@@ -193,8 +215,21 @@ const spreader=new THREE.Group(); crane.add(spreader);
 const SPREADER_H=24, TROLLEY_DROP=31;
 
 /* ---------- layout (design 1440x900 → screen) ---------- */
-const V={vw:0,vh:0,k:1,tx:0,ty:0,railY:73,portrait:false,target:new THREE.Vector3(),targetS:{}};
+const V={vw:0,vh:0,k:1,tx:0,ty:0,railY:73,portrait:false,target:new THREE.Vector3()};
 const toWorld=(sx,sy)=>new THREE.Vector3((sx-V.tx)/V.k, -(sy-V.ty)/V.k, 0);
+
+function layoutFlight(railScreen) {
+  // Project the original pile's corners, so settling and sorting only free up room below this line.
+  const point=new THREE.Vector3();
+  let pileTop=V.vh;
+  for(const b of CONTAINERS){
+    for(const x of [-b.L/2,b.L/2]) for(const y of [-b.H/2,b.H/2]) for(const z of [-b.D/2,b.D/2]){
+      point.set(x,y,z).applyQuaternion(b.homeQ).add(b.homeP).project(camera);
+      pileTop=Math.min(pileTop, (1-point.y)*V.vh/2);
+    }
+  }
+  yardDrone.layout(V.vw,V.vh,railScreen,pileTop,1/V.k);
+}
 
 function layout(){
   const vw=stage.clientWidth, vh=stage.clientHeight; V.vw=vw; V.vh=vh;
@@ -231,12 +266,6 @@ function layout(){
   }
   const k=V.k;
   root.style.setProperty('--k', k+'px');
-  for(const b of CONTAINERS){
-    const [x,y,z]=b.pos;
-    b.homeP.set(x, -y, z);
-    if(!b.dropped && state.held!==b && state.open!==b) b.g.position.copy(b.homeP);
-  }
-
   // rail pinned just under the nav
   const railScreen = Math.max(73*k, 58*n + 15*n);
   root.style.setProperty('--rail', railScreen+'px');
@@ -248,13 +277,14 @@ function layout(){
   const D=(h/2)/Math.tan(THREE.MathUtils.degToRad(10));
   camera.position.set(c.x, c.y+Math.sin(PITCH)*D, Math.cos(PITCH)*D);
   camera.lookAt(c); camera.near=D*.3; camera.far=D*3; camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
 
   sun.position.set(c.x-500, c.y+1500, 1100); sun.target.position.copy(c);
   const sc=sun.shadow.camera, ext=Math.max(vw,vh)/k*.75;
   sc.left=-ext; sc.right=ext; sc.top=ext; sc.bottom=-ext; sc.near=10; sc.far=5000; sc.updateProjectionMatrix();
   fill.position.set(c.x+900,c.y+200,900); fill.target.position.copy(c);
 
-  floor.position.set(c.x, -742, 0);
+  floor.position.set(c.x, FLOOR_Y, 0);
   wall.position.x=c.x; wall.position.y=c.y;
 
   rail.position.set(c.x, V.railY, -10);
@@ -267,19 +297,26 @@ function layout(){
   if(!V.portrait){
     // keep the open container tall enough for its card on short screens
     const bodyH=Math.max(218*k, Math.min(170, vh*.42))/k;
-    V.fitH=bodyH; V.fitW=bodyH*2.5;
-    V.target.set(c.x, V.railY-48*Math.min(1,bodyH/218)-bodyH/2, 70);
+    V.fitH=Math.min(bodyH*1.23, (vh-railScreen)*.72/k);
+    V.fitW=Math.min(bodyH*2.5*1.23, .93*vw/k);
+    V.target.set(c.x, V.railY-48*Math.min(1,bodyH/218)-V.fitH/2, 70);
   }else{
     const gapTop=V.railY-40, gapBot=pileTop+30;
     V.target.set(c.x, (gapTop+gapBot)/2+10, 70);
-    V.fitW=vw*(vw<360?.93:.86)/k; V.fitH=Math.min(V.fitW*.62, (gapTop-gapBot)*.8);
+    const originalW=vw*(vw<360?.93:.86)/k;
+    V.fitW=Math.min(originalW*1.23, vw*.96/k);
+    V.fitH=Math.min(Math.min(originalW*.62, (gapTop-gapBot)*.8)*1.23, (gapTop-gapBot)*.96);
   }
-  for(const b of CONTAINERS){ b.s=Math.min(V.fitW/b.L, V.fitH/b.H); }
+  for(const b of CONTAINERS){
+    b.s=Math.max(.1,Math.min(V.fitW/b.L, V.fitH/b.H));
+    b.cardBounds=projectCard(b);
+  }
+  layoutFlight(railScreen);
 
   renderer.setSize(vw,vh,false);
   const pr=renderer.getPixelRatio();
   shadowCut.value=(vh-V.wordTop)*pr; shadowFade.value=14*pr;
-  if(state.open){ placeOpen(state.open); placeCard(state.open); pillAway(state.open); }
+  if(state.open && !state.lowering){ placeOpen(state.open); placeCard(state.open); pillAway(state.open); }
   updateCrane();
 }
 
@@ -298,7 +335,7 @@ function tween(dur, fn, ease=E.outQuad){
 const wait=s=>REDUCED?Promise.resolve():new Promise(r=>setTimeout(r,s*1000));
 
 /* ---------- crane state ---------- */
-const state={ trolleyX:720, cableLen:118, held:null, open:null, busy:false, pending:undefined, swing:0 };
+const state={ trolleyX:720, cableLen:118, approaching:null, held:null, open:null, lowering:false, busy:false, pending:undefined, swing:0 };
 const tmp=new THREE.Vector3();
 function attachPoint(b){ return b.g.localToWorld(tmp.set(0,b.H/2,0)).clone(); }
 function updateCrane(){
@@ -332,7 +369,7 @@ function cardHTML(c){
   return h;
 }
 const proj=new THREE.Vector3();
-function placeCard(b){
+function projectCard(b){
   // interior back wall of the hanging container, projected to the screen
   const g=new THREE.Group(); g.position.copy(V.target); g.quaternion.copy(targetQuat()); g.scale.setScalar(b.s); g.updateMatrixWorld();
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>{
@@ -340,14 +377,33 @@ function placeCard(b){
     return [(proj.x*.5+.5)*V.vw, (-proj.y*.5+.5)*V.vh];
   });
   const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
-  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const x0=Math.max(5,Math.min(...xs)), x1=Math.min(V.vw-5,Math.max(...xs));
+  const y0=Math.max(5,Math.min(...ys)), y1=Math.min(V.vh-5,Math.max(...ys));
+  return {x0,x1,y0,y1};
+}
+function placeCard(b){
+  const {x0,x1,y0,y1}=b.cardBounds;
   Object.assign(cardEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
   const cs=Math.min((y1-y0)/200, (x1-x0)/480);
   cardEl.style.setProperty('--c', cs+'px');
-  cardEl.classList.toggle('tight', (y1-y0)<112);
+  cardEl.classList.toggle('tight', (y1-y0)<170);
+  cardContent.classList.remove('scrollable');
+  const needsScroll=cardContent.scrollHeight>cardContent.clientHeight+2;
+  cardContent.classList.toggle('scrollable', needsScroll);
+  if(needsScroll){
+    cardContent.tabIndex=0;
+    cardContent.setAttribute('role','region');
+    cardContent.setAttribute('aria-label',b.label.join(' ')+' details');
+  } else {
+    cardContent.removeAttribute('tabindex');
+    cardContent.removeAttribute('role');
+    cardContent.removeAttribute('aria-label');
+  }
 }
 
 async function pickUp(b){
+  state.approaching=b;
+  state.lowering=false;
   b.g.updateMatrixWorld();
   const a=attachPoint(b);
   // travel along the rail, cable stays short
@@ -360,8 +416,8 @@ async function pickUp(b){
   // hoist: measured 0.55 s ease-out-quad
   state.held=b;
   castShadows(b,false);
-  settleDependents(b);
-  const p0=b.homeP.clone(), q0=b.homeQ.clone(), q1=targetQuat();
+  if(!b.sorted) settleDependents(b);
+  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), q1=targetQuat();
   await tween(.55, t=>{
     b.g.position.lerpVectors(p0, V.target, t);
     b.g.quaternion.slerpQuaternions(q0, q1, t);
@@ -370,42 +426,49 @@ async function pickUp(b){
   // small swing that settles while the doors open
   swingOut(b);
   await wait(.05);
+  cardContent.innerHTML=cardHTML(b.card);
+  cardContent.scrollTop=0;
   placeCard(b);
   pillAway(b);
-  cardEl.innerHTML=cardHTML(b.card);
   cardEl.inert=false;
   cardEl.setAttribute('aria-hidden','false');
   setTimeout(()=>cardEl.classList.add('on'), REDUCED?0:150);
   await tween(.42, t=>setDoors(b,t), E.outCubic);
+  state.approaching=null;
 }
-/* containers resting on others settle down when their support is lifted,
-   and ride back up when it returns */
+/* The original support chain only applies in the unsorted pile. */
 const SUPPORTS = {
-  about:[['kit',{dy:90}]],
-  work:[['about',{dy:194}],['kit',{dy:194}],['hello',{dy:126,drz:.3,drx:-.05}]],
+  about:[{id:'do',dy:194}],
+  kit:[{id:'about',dy:90},{id:'do',dy:194}],
+  hello:[{id:'do',dy:126,drz:.3,drx:-.05}],
 };
-function poseOf(d,o){
-  const p=d.homeP.clone(); p.y-=o.dy;
-  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(d.rot[0]+(o.drx||0), d.rot[1], d.rot[2]+(o.drz||0),'XYZ'));
+function pilePose(b) {
+  const p=b.homeP.clone();
+  let [rx,ry,rz]=b.rot;
+  for(const {id,dy,drx=0,drz=0} of SUPPORTS[b.id]||[]){
+    const support=CONTAINERS.find(container=>container.id===id);
+    if(support===state.held || support.sorted){
+      p.y-=dy;
+      rx+=drx;
+      rz+=drz;
+    }
+  }
+  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'XYZ'));
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(q.clone().invert());
+  const halfHeight=(Math.abs(up.x)*b.L+Math.abs(up.y)*b.H+Math.abs(up.z)*b.D)/2;
+  p.y=Math.max(FLOOR_Y+halfHeight,p.y);
   return {p,q};
 }
 function settleDependents(b){
-  for(const [id,o] of SUPPORTS[b.id]||[]){
-    const d=CONTAINERS.find(c=>c.id===id); if(!d || d===state.held) continue;
-    const {p,q}=poseOf(d,o), p0=d.g.position.clone(), q0=d.g.quaternion.clone();
-    d.dropped=true;
-    setTimeout(()=>{
+  for(const d of CONTAINERS){
+    if(d.sorted || !SUPPORTS[d.id]?.some(support=>support.id===b.id)) continue;
+    const {p,q}=pilePose(d), p0=d.g.position.clone(), q0=d.g.quaternion.clone();
+    const fall=()=>{
       tween(.38, t=>{ d.g.position.lerpVectors(p0,p,t); d.g.quaternion.slerpQuaternions(q0,q,t); }, E.inQuad)
         .then(()=>tween(.18, t=>{ d.g.position.y=p.y+Math.sin(t*Math.PI)*(1-t)*4; }, t=>t));
-    }, REDUCED?0:120);
-  }
-}
-function restoreDependents(b){
-  for(const [id] of SUPPORTS[b.id]||[]){
-    const d=CONTAINERS.find(c=>c.id===id); if(!d || !d.dropped) continue;
-    d.dropped=false;
-    const p0=d.g.position.clone(), q0=d.g.quaternion.clone();
-    tween(.3, t=>{ d.g.position.lerpVectors(p0,d.homeP,t); d.g.quaternion.slerpQuaternions(q0,d.homeQ,t); }, E.outQuad);
+    };
+    if(REDUCED) fall();
+    else setTimeout(fall,120);
   }
 }
 const pillEl=document.querySelector('.pill');
@@ -427,24 +490,29 @@ function swingOut(b){
   tween(.7, t=>{ state.swing=.03*Math.sin(t*Math.PI*3)*(1-t); }, t=>t).then(()=>state.swing=0);
 }
 async function closeAndLower(b){
+  state.lowering=true;
   cardEl.classList.remove('on');
   cardEl.inert=true;
   cardEl.setAttribute('aria-hidden','true');
   pillEl.classList.remove('away');
   await tween(.17, t=>setDoors(b,1-t), E.inQuad);
   await wait(.06);
-  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), s0=b.g.scale.x;
-  setTimeout(()=>restoreDependents(b), REDUCED?0:240);
-  await tween(.42, t=>{
-    b.g.position.lerpVectors(p0, b.homeP, t);
-    b.g.quaternion.slerpQuaternions(q0, b.homeQ, t);
+  const p0=b.g.position.clone(), q0=b.g.quaternion.clone(), s0=b.g.scale.x, level=targetQuat();
+  b.stand.visible=true;
+  await tween(.64, t=>{
+    b.g.position.lerpVectors(p0, b.yardP, t);
+    b.g.position.y=THREE.MathUtils.lerp(p0.y,b.yardP.y,t*t);
+    b.g.quaternion.slerpQuaternions(q0, level, t);
     b.g.scale.setScalar(s0+(1-s0)*t);
   }, E.inOutQuad);
   // little landing bounce
-  await tween(.2, t=>{ b.g.position.y=b.homeP.y+Math.sin(t*Math.PI)*(1-t)*5; }, t=>t);
-  b.g.position.copy(b.homeP);
+  await tween(.2, t=>{ b.g.position.y=b.yardP.y+Math.sin(t*Math.PI)*(1-t)*5; }, t=>t);
+  b.g.position.copy(b.yardP);
+  b.g.quaternion.identity();
+  b.sorted=true;
   castShadows(b,true);
   state.held=null;
+  state.swing=0;
   const topY=V.railY-TROLLEY_DROP, L0=topY-attachPoint(b).y-SPREADER_H;
   state.cableLen=L0;
   await tween(.3, t=>{ state.cableLen=L0+(118-L0)*t; }, E.outQuad);
@@ -517,9 +585,13 @@ function frame(now){
   if(state.open && state.held===state.open && !tweens.length && state.swing===0){
     state.open.g.quaternion.identity();
   }
-  if(state.held && state.swing){ swingQ.setFromAxisAngle(zAxis,state.swing); state.held.g.quaternion.copy(targetQuat()).multiply(swingQ); }
+  if(state.held && state.swing && !state.lowering){ swingQ.setFromAxisAngle(zAxis,state.swing); state.held.g.quaternion.copy(targetQuat()).multiply(swingQ); }
   updateCrane();
-  if(heroVisible) renderer.render(scene,camera);
+  if(heroVisible){
+    const box=state.held??state.approaching;
+    yardDrone.update(now,box?.cardBounds,!cardEl.inert);
+    renderer.render(scene,camera);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
