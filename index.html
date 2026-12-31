@@ -5,13 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>animesh — aerospace structural dynamics &amp; cae</title>
 <meta name="description" content="Engineering projects, structural dynamics research, and publications by Animesh D. Kulkarni.">
+<style>
+  html.intro-pending{background:#1A1D2B;overflow:hidden;scroll-behavior:auto}
+  #depot-intro{display:none}
+  html.intro-pending #depot-intro:not([hidden]){
+    display:grid;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
+    z-index:9999;place-items:center;background:#1A1D2B;color:#F6EDE1
+  }
+</style>
+<script>
+  document.documentElement.classList.add('intro-pending');
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  window.scrollTo(0, 0);
+  // Keep the page reachable if the intro controller cannot load.
+  window.setTimeout(() => document.documentElement.classList.remove('intro-pending'), 5800);
+</script>
 <link rel="stylesheet" href="./css/fonts.css">
 <link rel="stylesheet" href="./css/depot.css">
 <link rel="stylesheet" href="./css/shelf.css">
-<script>document.documentElement.classList.add('js')</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="depot-intro" aria-hidden="true">
+  <div class="intro-lockup">
+    <svg class="intro-signature" viewBox="10 18 282 143" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path pathLength="1" stroke-width="4" d="M20 140 Q 150 125 280 115"/>
+        <path pathLength="1" stroke-width="4" d="M100 150 Q 170 90 220 55"/>
+        <path pathLength="1" stroke-width="6" d="M220 55 Q 210 100 200 140"/>
+        <path pathLength="1" stroke-width="5.5" d="M250 30 Q 235 80 215 145"/>
+        <path pathLength="1" stroke-width="4.5" d="M225 110 Q 245 95 260 90 Q 240 115 230 145 Q 245 130 270 115"/>
+      </g>
+    </svg>
+    <p class="intro-name">Animesh D. Kulkarni</p>
+  </div>
+</div>
 <main>
 <section class="stage" id="stage" aria-labelledby="depot-title">
   <h1 class="sr" id="depot-title">Animesh’s Depot</h1>
@@ -39,7 +68,7 @@
   <div class="pill rv">PICK A CONTAINER ↓</div>
   <div class="eyebrow rv">ANIMESH’S DEPOT · 6 CONTAINERS · VT AEROSPACE</div>
 
-  <div class="card" id="card" aria-live="polite" aria-hidden="true" inert><div class="card-content"></div></div>
+  <div class="card" id="card" aria-live="polite" aria-hidden="true" inert hidden><div class="card-content"></div></div>
 
   <div class="sr" id="menu">
     <!-- keyboard / screen reader access to the containers -->
@@ -194,7 +223,8 @@
     }
   });
 </script>
+<script src="./js/depot-intro.js"></script>
 <script type="module" src="./js/shelf.js"></script>
-<script type="module" src="./js/depot.js"></script>
+<script id="depot-scene-script" type="module" src="./js/depot.js"></script>
 </body>
 </html>
