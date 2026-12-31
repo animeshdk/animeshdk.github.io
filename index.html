@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <script>
     (()=>{
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (window.location.hash) {
+        history.replaceState(history.state, '', window.location.pathname + window.location.search);
+      }
+      window.scrollTo(0, 0);
       const page=document.documentElement;
       page.classList.add('intro-pending');
       if(matchMedia('(min-width:54rem) and (prefers-reduced-motion:no-preference)').matches) page.dataset.viewerState='loading';
