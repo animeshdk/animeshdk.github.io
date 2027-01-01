@@ -30,7 +30,7 @@ const CONTAINERS = [
     pos:[792,474,-40], rot:[.24,-.2,-.4],
     card:{eb:'07 / SAY HELLO', h:'Let’s <em>connect.</em>', p:'Blacksburg, VA · STEM OPT eligible.', mail:'animeshdk@vt.edu', links:[['LinkedIn','https://www.linkedin.com/in/animeshkulkarni'],['GitHub','https://github.com/animeshdk']]} },
   { id:'archive', label:['PAPERS'], color:C.mustard, ink:'#FFFFFF', size:'std',
-    pos:[1196,616,120], rot:[.2,-.28,-.32],
+    pos:[1000,592,28], rot:[.22,-.40,-.40],
     card:{eb:'06 / PUBLICATIONS', h:'Published <em>work.</em>', p:'APS DFD 2025 (Supercooled Droplet Impacts) &amp; ICCET 2023 (Ultra-High-Speed Rotor Stress &amp; Ti-6Al-4V Optimization).'} },
 ];
 const SIZES = { std:{L:252,H:104,D:104}, hero:{L:430,H:158,D:140}, cube:{L:142,H:96,D:112} };
