@@ -16,25 +16,26 @@ export async function prepareDepot() {
   };
   const CONTAINERS = [
     { id:'process', label:['RESEARCH'], color:C.ivory, ink:C.navy, size:'std',
-      pos:[318,689.5,11], rot:[0,-.09,0],
+      pos:[330,610,15], rot:[0.18,-0.25,0.14],
       card:{eb:'04 / VIRGINIA TECH GRA', h:'Lamb-wave <em>dynamics.</em>', p:'Automated Abaqus/Explicit &amp; Python pipeline modeling A0/S0 mode conversion across 9 alignments and 11 thickness ratios (2:1–3:1).'} },
     { id:'do', label:['WHAT','I DO'], color:C.navy, ink:'#FFFFFF', size:'hero',
-      pos:[720,662.5,3], rot:[0,.035,0],
+      pos:[680,620,0], rot:[0.14,0.04,0],
       card:{eb:'02 / WHAT I DO &amp; WORK', h:'Structural <em>CAE &amp; Work.</em>', chips:['Transient Dynamics','Modal &amp; Vibration FEA','Topology Optimization (-32% Mass)','Guided Waves'], cta:{href:'#engineering-shelf', text:'Browse the Engineering Shelf ↓'}} },
     { id:'about', label:['ABOUT','ME'], color:C.mustard, ink:'#FFFFFF', size:'cube',
-      pos:[420,693.5,164], rot:[0,.12,0],
+      pos:[555,492,-5], rot:[0.16,0.18,0],
       card:{eb:'01 / HELLO', h:'Hi, I’m <em>Animesh.</em>', p:'M.S. Aerospace Engineering student at Virginia Tech (GPA 3.77) specializing in structural dynamics, FEA, and computational mechanics.'} },
     { id:'kit', label:['TOOL','KIT'], color:C.sky, ink:'#FFFFFF', size:'cube',
-      pos:[855,534.5,3], rot:[0,-.055,0],
+      pos:[775,492,-5], rot:[0.16,-0.15,0],
       card:{eb:'05 / TOOL KIT', h:'Solvers &amp; <em>code.</em>', chips:['Abaqus','ANSYS Mechanical','HyperMesh','LS-DYNA','Python','MATLAB','SOLIDWORKS']} },
     { id:'hello', label:['SAY','HELLO'], color:C.sky, ink:'#FFFFFF', size:'std',
-      pos:[1170,689.5,-104], rot:[0,.095,0],
+      pos:[1015,500,-15], rot:[0.18,-0.22,-0.16],
       card:{eb:'07 / SAY HELLO', h:'Let’s <em>connect.</em>', p:'Blacksburg, VA · STEM OPT eligible.', mail:'animeshdk@vt.edu', links:[['LinkedIn','https://www.linkedin.com/in/animeshkulkarni']]} },
     { id:'archive', label:['PAPERS'], color:C.mustard, ink:'#FFFFFF', size:'std',
-      pos:[1085,689.5,174], rot:[0,-.105,0],
+      pos:[1055,635,35], rot:[0.16,-0.28,-0.12], grabZ:42,
       card:{eb:'06 / PUBLICATIONS', h:'Published <em>work.</em>', p:'APS DFD 2025 (Supercooled Droplet Impacts) &amp; ICCET 2023 (Ultra-High-Speed Rotor Stress &amp; Ti-6Al-4V Optimization).'} },
   ];
-  const SIZES = { std:{L:252,H:104,D:104}, hero:{L:430,H:158,D:140}, cube:{L:142,H:96,D:112} };
+  // Keep the requested poses and give the tilted crates clearance at their corners.
+  const SIZES = { std:{L:252,H:104,D:104}, hero:{L:404,H:158,D:140}, cube:{L:142,H:89,D:112} };
   const FLOOR_Y = -742;
 
   /* ---------- renderer ---------- */
@@ -338,7 +339,8 @@ export async function prepareDepot() {
   const state={ trolleyX:720, cableLen:118, cableZ:6, approaching:null, held:null, open:null, lowering:false, busy:false, pending:undefined, swing:0 };
   const cableTop=new THREE.Vector3(), cableBottom=new THREE.Vector3(), cableDirection=new THREE.Vector3();
   const upAxis=new THREE.Vector3(0,1,0);
-  function attachPoint(b,result=new THREE.Vector3()){ return b.g.localToWorld(result.set(0,b.H/2,0)); }
+  function attachPoint(b,result=new THREE.Vector3()){ return b.g.localToWorld(result.set(0,b.H/2,b.grabZ??0)); }
+  function reachProgress(b,t){ return b.grabZ?Math.min(1,t*2.5):t; }
   function updateCrane(){
     const topY=V.railY-TROLLEY_DROP;
     if(state.held){
@@ -426,6 +428,9 @@ export async function prepareDepot() {
     state.lowering=false;
     b.g.updateMatrixWorld();
     const a=attachPoint(b);
+    // Turn the spreader edge-on to fit between the two crates above the hero.
+    spreader.rotation.y=b.id==='do'?Math.PI/2:0;
+    spreader.scale.z=b.id==='do'?.82:1;
     // travel along the rail, cable stays short
     const x0=state.trolleyX, d=Math.abs(a.x-x0);
     if(d>1) await tween(.22+d/2600, t=>{ state.trolleyX=x0+(a.x-x0)*t; }, E.inOutCubic);
@@ -434,7 +439,7 @@ export async function prepareDepot() {
     const z0=state.cableZ;
     await tween(.36, t=>{
       state.cableLen=L0+(L1-L0)*t;
-      state.cableZ=THREE.MathUtils.lerp(z0,a.z,t);
+      state.cableZ=THREE.MathUtils.lerp(z0,a.z,reachProgress(b,t));
     }, E.outQuad);
     await wait(.08);
     // hoist: measured 0.55 s ease-out-quad
@@ -468,7 +473,7 @@ export async function prepareDepot() {
   }
   /* The crates above a lifted support settle and return when it comes back. */
   const SUPPORTS = {
-    do:[['kit',{dy:159}]],
+    do:[['about',{dy:200}],['kit',{dy:200}]],
   };
   function settledPose(b,{dy,drx=0,drz=0}) {
     const p=b.homeP.clone();
@@ -494,16 +499,25 @@ export async function prepareDepot() {
     return maxZ;
   }
 
-  function setSupportReleasePositions() {
+  function setReleasePositions() {
     const transform=new THREE.Matrix4(), unit=new THREE.Vector3(1,1,1);
     const homeBounds=b=>b.localBounds.clone().applyMatrix4(transform.compose(b.homeP,b.homeQ,unit));
     for(const [id,dependents] of Object.entries(SUPPORTS)){
       const support=CONTAINERS.find(box=>box.id===id);
       const rear=homeBounds(support).min.z;
       const front=Math.max(...dependents.map(([key])=>homeBounds(CONTAINERS.find(box=>box.id===key)).max.z));
+      const distance=Math.max(0,front-rear+12);
+      const roofNormal=new THREE.Vector3(0,1,0).applyQuaternion(support.homeQ);
       support.releaseP=support.homeP.clone();
-      support.releaseP.z+=Math.max(0,front-rear+12);
+      support.releaseP.z+=distance;
+      support.releaseP.y-=distance*roofNormal.z/roofNormal.y;
     }
+    // Papers clears the front of Say Hello before moving up into the inspection view.
+    const papers=CONTAINERS.find(box=>box.id==='archive');
+    const front=Math.max(...CONTAINERS.filter(box=>box!==papers).map(box=>homeBounds(box).max.z));
+    papers.releaseP=papers.homeP.clone();
+    papers.releaseP.z+=Math.max(0,front-homeBounds(papers).min.z+12);
+    papers.releaseP.y-=22;
   }
 
   function settleDependents(b){
@@ -567,7 +581,7 @@ export async function prepareDepot() {
       b.g.scale.lerpVectors(s0,normalScale,Math.min(1,t/.76));
     }, E.inOutQuad);
     if(b.releaseP){
-      await restoreDependents(b);
+      if(SUPPORTS[b.id]) await restoreDependents(b);
       await tween(.25,t=>b.g.position.lerpVectors(landing,b.homeP,t),E.inOutQuad);
     }
     // little landing bounce
@@ -583,7 +597,7 @@ export async function prepareDepot() {
     state.cableZ=a.z;
     await tween(.3, t=>{
       state.cableLen=L0+(118-L0)*t;
-      state.cableZ=THREE.MathUtils.lerp(a.z,6,t);
+      state.cableZ=THREE.MathUtils.lerp(6,a.z,reachProgress(b,1-t));
     }, E.outQuad);
   }
   async function handle(b){
@@ -619,7 +633,7 @@ export async function prepareDepot() {
     document.fonts.load('italic 20px "Instrument Serif"')
   ]);
   CONTAINERS.forEach(makeContainer);
-  setSupportReleasePositions();
+  setReleasePositions();
   pileFrontZ=measurePileFront();
   CONTAINERS.forEach(b=>{
     const bt=document.createElement('button'); bt.textContent='Open '+b.label.join(' ').toLowerCase();
