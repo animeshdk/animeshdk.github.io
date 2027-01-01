@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>animesh — aerospace structural dynamics &amp; cae</title>
+<title>Animesh's Portfolio</title>
 <meta name="description" content="Engineering projects, structural dynamics research, and publications by Animesh D. Kulkarni.">
 <style>
   html.intro-pending{background:#1A1D2B;overflow:hidden;scroll-behavior:auto}
   #depot-intro{display:none}
   html.intro-pending #depot-intro:not([hidden]){
     display:grid;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
-    z-index:9999;place-items:center;background:#1A1D2B;color:#F6EDE1
+    z-index:9999;place-items:center;background:#1A1D2B;color:#F6EDE1;overflow:hidden
   }
 </style>
 <script>
@@ -19,15 +19,22 @@
   if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   window.scrollTo(0, 0);
   // Keep the page reachable if the intro controller cannot load.
-  window.setTimeout(() => document.documentElement.classList.remove('intro-pending'), 5800);
+  window.setTimeout(() => {
+    if (!document.documentElement.classList.contains('intro-controlled')) {
+      document.documentElement.classList.remove('intro-pending');
+    }
+  }, 5800);
 </script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231A1D2B%22%2F%3E%3Csvg%20x%3D%226%22%20y%3D%2214%22%20width%3D%2252%22%20height%3D%2236%22%20viewBox%3D%2210%2018%20282%20143%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%228.0%22%20d%3D%22M20%20140%20Q%20150%20125%20280%20115%22%2F%3E%3Cpath%20stroke-width%3D%228.0%22%20d%3D%22M100%20150%20Q%20170%2090%20220%2055%22%2F%3E%3Cpath%20stroke-width%3D%2212.0%22%20d%3D%22M220%2055%20Q%20210%20100%20200%20140%22%2F%3E%3Cpath%20stroke-width%3D%2211.0%22%20d%3D%22M250%2030%20Q%20235%2080%20215%20145%22%2F%3E%3Cpath%20stroke-width%3D%229.0%22%20d%3D%22M225%20110%20Q%20245%2095%20260%2090%20Q%20240%20115%20230%20145%20Q%20245%20130%20270%20115%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="./css/fonts.css">
 <link rel="stylesheet" href="./css/depot.css">
 <link rel="stylesheet" href="./css/shelf.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="./js/depot.js">
 </head>
 <body>
 <div id="depot-intro" aria-hidden="true">
+  <div class="intro-wipe"></div>
   <div class="intro-lockup">
     <svg class="intro-signature" viewBox="10 18 282 143" aria-hidden="true" focusable="false">
       <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -66,7 +73,7 @@
   </header>
 
   <div class="pill rv">PICK A CONTAINER ↓</div>
-  <div class="eyebrow rv">ANIMESH’S DEPOT · 6 CONTAINERS · VT AEROSPACE</div>
+  <div class="eyebrow rv">Structural Dynamics &amp; CAE · Making motion and loads visible</div>
 
   <div class="card" id="card" aria-live="polite" aria-hidden="true" inert hidden><div class="card-content"></div></div>
 
@@ -210,7 +217,6 @@
     <nav aria-label="Footer">
       <a href="mailto:animeshdk@vt.edu">Email ↗</a>
       <a href="https://www.linkedin.com/in/animeshkulkarni">LinkedIn ↗</a>
-      <a href="https://github.com/animeshdk">GitHub ↗</a>
     </nav>
   </footer>
 
@@ -225,6 +231,5 @@
 </script>
 <script src="./js/depot-intro.js"></script>
 <script type="module" src="./js/shelf.js"></script>
-<script id="depot-scene-script" type="module" src="./js/depot.js"></script>
 </body>
 </html>
